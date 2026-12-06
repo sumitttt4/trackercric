@@ -7,6 +7,7 @@ import { offlineReply, type CoachPart } from "@/lib/coach/offline";
 import { today, uid } from "@/lib/dates";
 import { usePlan } from "@/lib/billing";
 import { authHeaders } from "@/lib/supabase";
+import { api } from "@/lib/api";
 
 export interface CoachMessage { id: string; role: "user" | "assistant"; parts: Array<CoachPart | UIMessage["parts"][number]> }
 
@@ -25,7 +26,7 @@ const Ctx = createContext<CoachCtx | null>(null);
 
 function makeChat() {
   const chat: Chat<UIMessage> = new Chat<UIMessage>({
-    transport: new DefaultChatTransport({ api: "/api/chat", body: () => ({ today: today() }), headers: () => authHeaders() }),
+    transport: new DefaultChatTransport({ api: api("/api/chat"), body: () => ({ today: today() }), headers: () => authHeaders() }),
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
     onToolCall({ toolCall }) {
       if (toolCall.dynamic) return;
@@ -51,7 +52,7 @@ export function CoachProvider({ children }: { children: React.ReactNode }) {
   const [thinking, setThinking] = useState(false);
 
   useEffect(() => {
-    fetch("/api/chat").then((r) => r.json()).then((j) => setConfigured(Boolean(j.online))).catch(() => setConfigured(false));
+    fetch(api("/api/chat")).then((r) => r.json()).then((j) => setConfigured(Boolean(j.online))).catch(() => setConfigured(false));
   }, []);
 
   const send = useCallback((text: string) => {

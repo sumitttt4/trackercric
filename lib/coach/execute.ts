@@ -6,6 +6,7 @@ import { useStore } from "../store";
 import type { CoachToolName } from "./tools";
 import { monthDates } from "../dates";
 import { goalProgress, goalSummary } from "../goals";
+import { GUIDE_TOPICS, guideSection, matchGuide, type GuideTopic } from "./knowledge";
 import { CATEGORY, EVERY_DAY, blocksOn, repeatText, type Adjustment } from "../schedule";
 import type { BlockCategory } from "../types";
 
@@ -170,6 +171,13 @@ export function executeCoachTool(name: CoachToolName | string, input: Record<str
 
     case "getGoalProgressSummary":
       return goalSummary(st.goals, st.milestones, data, asOf);
+
+    case "getAthleteGuide": {
+      const raw = String(input.topic ?? "");
+      const topic = (GUIDE_TOPICS as string[]).includes(raw) ? (raw as GuideTopic) : matchGuide(raw, 1)[0];
+      if (!topic) return { error: `Unknown topic ${raw}`, topics: GUIDE_TOPICS };
+      return guideSection(topic, st.profile.body_weight_kg ?? null);
+    }
 
     case "generatePhysioBrief":
       return physioBrief(data, asOf);

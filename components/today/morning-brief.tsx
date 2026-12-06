@@ -6,6 +6,7 @@ import { useDataset } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { usePlan } from "@/lib/billing";
 import { authHeaders } from "@/lib/supabase";
+import { api } from "@/lib/api";
 
 export function MorningBrief() {
   const data = useDataset();
@@ -22,7 +23,7 @@ export function MorningBrief() {
     const cached = sessionStorage.getItem(key);
     if (cached) return setAi(cached);
     const ctl = new AbortController();
-    authHeaders().then((auth) => fetch("/api/brief", {
+    authHeaders().then((auth) => fetch(api("/api/brief"), {
       method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", ...auth },
       body: JSON.stringify({ draft, snapshot: athleteSnapshot(data, t, 3) }),
     })).then((r) => (r.ok ? r.json() : null)).then((j) => {

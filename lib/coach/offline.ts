@@ -10,6 +10,9 @@ import { BODY_PARTS, bodyPartLabel } from "../science";
 import { fmtTime, parseClock } from "../time";
 import type { goalSummary } from "../goals";
 import { executeCoachTool, findHabit } from "./execute";
+import { matchGuide, type guideSection } from "./knowledge";
+
+type GuideAnswer = ReturnType<typeof guideSection>;
 
 type GoalSummary = ReturnType<typeof goalSummary>;
 
@@ -145,6 +148,27 @@ export function offlineReply(message: string): CoachPart[] {
       const o = p.type !== "text" ? (p.output as { current_streak: number; completed: boolean }) : null;
       said.push(o?.completed ? `Ticked off "${h.title}", ${o.current_streak} days running.` : `Unticked "${h.title}".`);
     }
+  }
+
+  // Guide questions: "what should I eat before nets?", "how do I sleep better?", "rolled my ankle, what now?"
+  const asks = /\?|what|how|should|can i|tips?|advice|help|best|need/.test(t);
+  const topics = asks && !session ? matchGuide(t, 1) : [];
+  if (topics.length && !/\bgoals?\b|readiness|acwr|physio brief/.test(t)) {
+    if (pain) {
+      const lp = call("logPainEntry", pain);
+      parts.push(lp);
+    }
+    const p = call("getAthleteGuide", { topic: topics[0] });
+    parts.push(p);
+    const g = p.type !== "text" ? (p.output as GuideAnswer) : null;
+    if (g) {
+      const lines = [g.summary, ...(g.for_you ?? []), ...g.points.slice(0, 3).map((x) => `• ${x}`)];
+      if (g.red_flags?.length) lines.push(`Get help now if: ${g.red_flags[0].replace(/^[A-Z]/, (c) => c.toLowerCase())}`);
+      if (g.see_a_pro) lines.push(g.see_a_pro);
+      said.push(lines.join("\n"));
+    }
+    parts.push({ type: "text", text: said.join("\n\n") });
+    return parts;
   }
 
   if (/\bgoals?\b|north star|on track/.test(t) && !session && !pain) {

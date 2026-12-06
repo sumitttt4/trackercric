@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "framer-motion";
-import { Activity, AlarmClock, CalendarClock, Check, FileText, HeartPulse, ListTodo, Loader2, Search, Target } from "@/components/ui/icons";
+import { Activity, AlarmClock, CalendarClock, Check, FileText, HeartPulse, ListTodo, Loader2, Search, Target, BookOpen } from "@/components/ui/icons";
 import Link from "next/link";
 import { PhysioBanner } from "@/components/physio-banner";
 import { ZONE_TONE, ZonePill, severityTone } from "@/components/ui/zone";
@@ -23,6 +23,7 @@ const PENDING: Record<string, string> = {
   setOrUpdateGoal: "Updating goal",
   rescheduleTodayForReadiness: "Rebalancing today",
   getGoalProgressSummary: "Checking your goals",
+  getAthleteGuide: "Reading the athlete guide",
 };
 
 function Frame({ icon: Icon, title, children, tone = "accent" }: { icon: typeof Check; title: string; children?: React.ReactNode; tone?: "accent" | "ink" }) {
@@ -186,6 +187,16 @@ export function ToolCard({ name, state, input, output, errorText }: {
             ))}
           </ul>
           <p className="mt-2 text-[12px] text-ink-2">Habits this week: <span className="num">{o.weekly_habit_consistency_pct}%</span></p>
+        </Frame>
+      );
+    }
+    case "getAthleteGuide": {
+      const o = output as { title?: string; for_you?: string[]; red_flags?: string[]; error?: string };
+      if (!o.title) return null;
+      return (
+        <Frame icon={BookOpen} title={`Athlete guide: ${o.title}`} tone="ink">
+          {o.for_you?.length ? <ul className="space-y-1 text-[13px]">{o.for_you.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="text-[13px] text-ink-2">Evidence-based guidance, matched to your day.</p>}
+          {o.red_flags?.length ? <p className="mt-2 text-[12px] text-stop">Red flags covered: see a professional if any apply.</p> : null}
         </Frame>
       );
     }

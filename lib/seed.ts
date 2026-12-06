@@ -74,7 +74,7 @@ export function buildSeed(userId: string, end: ISODate, days = 45): Dataset {
     affirmation_image_url: null,
     wake_time: "06:00",
     sleep_target_hours: 8,
-    timezone: null,
+    timezone: null, body_weight_kg: 72,
     created_at: now,
   };
 

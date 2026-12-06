@@ -1,0 +1,38 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main, claude/jolly-johnson-le26vi]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      # Optional, set under Settings → Secrets and variables → Actions → Variables.
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_API_BASE: ${{ vars.NEXT_PUBLIC_API_BASE }}
+      NEXT_PUBLIC_PLAY_STORE_URL: ${{ vars.NEXT_PUBLIC_PLAY_STORE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - name: Build APK
+        run: scripts/build-android.sh
+      - name: Name it
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk cadence.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: cadence-apk, path: cadence.apk }
+      - name: Publish to the "android-latest" release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view android-latest >/dev/null 2>&1 || gh release create android-latest --title "Cadence Android (latest build)" --notes "Debug-signed APK for testing. Built from ${GITHUB_SHA::7}." --prerelease
+          gh release upload android-latest cadence.apk --clobber
+          gh release edit android-latest --notes "Debug-signed APK for testing. Built from ${GITHUB_SHA::7} on ${GITHUB_REF_NAME}."

@@ -11,8 +11,9 @@ import { ToolCard } from "./tool-cards";
 const SUGGESTIONS = [
   "How's my readiness today?",
   "Did 75 min football, felt like an 8, left hamstring tightened up near the end",
+  "What should I eat before nets at 5?",
+  "Rolled my ankle at practice. What now?",
   "Set a 7am mobility alarm on weekdays",
-  "Am I on track for my goals?",
   "Prepare a brief for my physio",
 ];
 

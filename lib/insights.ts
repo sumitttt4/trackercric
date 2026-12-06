@@ -17,7 +17,7 @@ export function athleteSnapshot(d: Dataset, asOf: ISODate, days: number) {
   return {
     as_of: asOf,
     window_days: days,
-    athlete: { name: d.profile.full_name, sport: d.profile.primary_sport, affirmation: d.profile.affirmation_text },
+    athlete: { name: d.profile.full_name, sport: d.profile.primary_sport, body_weight_kg: d.profile.body_weight_kg ?? null },
     readiness: {
       zone: r.zone,
       reasons: r.reasons,

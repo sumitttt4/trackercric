@@ -11,6 +11,7 @@ import { dueTodos } from "@/lib/reminders";
 import { CATEGORY, SNOOZE_MIN, dueBlocks } from "@/lib/schedule";
 import { useStore } from "@/lib/store";
 import { fmtTime, toMinutes } from "@/lib/time";
+import { syncNativeAlarms } from "@/lib/native-alarms";
 import { useUI } from "@/lib/ui";
 
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -75,6 +76,10 @@ export function useReminderEngine() {
       navigator.serviceWorker?.removeEventListener("message", onMsg);
     };
   }, []);
+
+  // Android app: keep the phone's scheduled alarms in step with the timeline.
+  const blocks = useStore((s) => s.blocks);
+  useEffect(() => { void syncNativeAlarms(blocks); }, [blocks]);
 
   const ringing = useUI((s) => s.ringing);
   useEffect(() => {

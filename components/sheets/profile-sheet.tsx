@@ -35,6 +35,8 @@ export function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => 
     <Sheet open={open} onClose={onClose} title="Profile" description="Your name, sport and settings.">
       <TextField label="Name" value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} />
       <TextField label="Sport and role" value={f.primary_sport} onChange={(e) => setF({ ...f, primary_sport: e.target.value })} />
+      <TextField label="Body weight (kg)" inputMode="decimal" value={f.body_weight_kg ?? ""} placeholder="Used for your food and hydration targets"
+        onChange={(e) => { const v = e.target.value.replace(/[^\d.]/g, ""); setF({ ...f, body_weight_kg: v ? Math.min(250, Number(v)) : null }); }} />
       <div className="flex items-center justify-between py-3">
         <span className="text-[15px] font-medium">Appearance</span>
         <ThemeSwitch />

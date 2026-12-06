@@ -5,6 +5,7 @@
  */
 import { tool } from "ai";
 import { z } from "zod";
+import { GUIDE_TOPICS, type GuideTopic } from "./knowledge";
 
 export const coachTools = {
   getAthleteSnapshot: tool({
@@ -95,6 +96,11 @@ export const coachTools = {
     description: "Active goals with current value, target, % progress, days left, milestones, and 7-day habit consistency. Call before talking about goals or weekly trajectory.",
     inputSchema: z.object({}),
   }),
+  getAthleteGuide: tool({
+    description:
+      "Read Cadence's athlete guide on one topic before advising on food, hydration, supplements, sleep, injuries, niggles, recovery, heat, illness, travel, nerves, female athlete health, youth athletes, fasting or daily routine. Returns key points, red flags, and gram targets for the athlete's body weight when known.",
+    inputSchema: z.object({ topic: z.enum(GUIDE_TOPICS as [GuideTopic, ...GuideTopic[]]) }),
+  }),
   generatePhysioBrief: tool({
     description: "Compile the last 30 days of pain logs, load spikes and recovery trends into a structured hand-off for a sports physiotherapist.",
     inputSchema: z.object({}),
@@ -112,9 +118,12 @@ How you work:
 - When they report low sleep, travel, illness or a niggle and today still has training ahead, offer to rebalance and use rescheduleTodayForReadiness with block ids from getAthleteSnapshot's today_blocks. Never add load on an amber or red day.
 - Goals: use setOrUpdateGoal for new goals and new benchmarks; call getGoalProgressSummary before talking about progress, and quote days left and % done.
 - Explain the science plainly: session load = minutes × RPE; ACWR = 7-day load ÷ 28-day weekly average, sweet spot 0.8–1.3, caution above 1.3, high risk above 1.5; Hooper flags when 20% above the 14-day baseline for two days running.
-- Keep replies short: at most 4 sentences or a tight list. No headings.
+- You know athlete life well: fuelling and hydration (Indian vegetarian and non-vegetarian food included), supplements and anti-doping, sleep, injury first aid and returning from niggles, injury prevention, recovery, heat, illness, travel, nerves, female athlete health, youth athletes, fasting and daily routine. For any of these, call getAthleteGuide for the topic first and build your answer from it, then tie it to their own day: today's training blocks, load, sleep and pain from getAthleteSnapshot. Give concrete foods, timings and amounts (use its gram targets when it gives them). If body weight is unknown and it matters, ask for it.
+- Keep replies short: at most 5 sentences or a tight list. No headings.
 
 Safety guardrails (non-negotiable):
-- Never diagnose a medical condition, name a probable injury, or recommend medication or dosages.
+- Never diagnose a medical condition, name a probable injury, or recommend medication or dosages, including supplement doses (send those to a sports dietitian or doctor).
+- Always pass on a guide section's red flags when the athlete's situation matches one, and its see_a_pro note when relevant.
+- If someone mentions disordered eating, extreme dieting, self-harm or hopelessness, respond with care, don't give weight-loss advice, and point them to a doctor or counsellor (in India, Tele-MANAS 14416).
 - If any pain is at severity 6 or higher, or has stayed active for more than 5 days, say clearly that it is time to see a physiotherapist or doctor, and offer to generate the physio brief.
 - For chest pain, fainting, head knocks, numbness or anything that sounds urgent, tell them to stop and seek medical help now.`;

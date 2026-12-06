@@ -62,6 +62,7 @@ export async function remoteLoad(userId: string): Promise<Dataset | null> {
   if (!sb) return null;
   const { data: profile } = await sb.from("profiles").select("*").eq("id", userId).maybeSingle();
   if (!profile) return null;
+  profile.body_weight_kg = profile.body_weight_kg == null ? null : Number(profile.body_weight_kg);
   const q = (t: Table) => sb.from(t).select("*").eq("user_id", userId);
   const [c, h, hl, s, p, n, td, b, bl, g, ms] = await Promise.all([
     q("daily_checkins"), q("habits"), q("habit_logs"), q("training_sessions"), q("pain_logs"), q("life_notes"), q("todos"),

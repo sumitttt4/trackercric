@@ -1,6 +1,7 @@
 "use client";
 /** Web Push subscription for alarms that arrive while Cadence is closed. Needs VAPID keys and Supabase. */
 import { authHeaders, ensureUser, supabaseEnabled } from "./supabase";
+import { api } from "@/lib/api";
 
 const KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 
@@ -31,7 +32,7 @@ export async function enablePush(): Promise<{ ok: boolean; error?: string }> {
   const sub = (await reg.pushManager.getSubscription())
     ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(KEY!) }));
   await ensureUser();
-  const res = await fetch("/api/notifications/subscribe", {
+  const res = await fetch(api("/api/notifications/subscribe"), {
     method: "POST",
     headers: { "content-type": "application/json", ...(await authHeaders()) },
     body: JSON.stringify(sub.toJSON()),
@@ -44,7 +45,7 @@ export async function disablePush() {
   const reg = await navigator.serviceWorker.getRegistration();
   const sub = await reg?.pushManager.getSubscription();
   if (!sub) return;
-  await fetch("/api/notifications/subscribe", {
+  await fetch(api("/api/notifications/subscribe"), {
     method: "DELETE",
     headers: { "content-type": "application/json", ...(await authHeaders()) },
     body: JSON.stringify({ endpoint: sub.endpoint }),

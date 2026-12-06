@@ -46,6 +46,19 @@ Background alerts reach the phone while Cadence is closed:
 
 Goals sit next to Habits under Plan. Performance goals take a benchmark you log; consistency goals sync from a linked habit; recovery goals sync from sleep in check-ins or the pain log; event goals count down and track prep milestones. The north-star goal shows under the greeting on Today.
 
+## Coach knowledge
+
+Coach draws on a built-in athlete guide (`lib/coach/knowledge.ts`): daily fuelling, eating before, during and after sessions, hydration, vegetarian protein, weight and body composition, supplements and anti-doping, caffeine and alcohol, sleep, fresh injuries (PEACE & LOVE), niggles and return to training, injury prevention, recovery methods, heat, illness, travel, nerves, female athlete health, youth athletes, fasting and daily routine. Coach AI reads the relevant section through the `getAthleteGuide` tool and ties it to the athlete's own day, and the on-device coach quotes it directly. Add body weight in Profile to get gram targets. It never diagnoses or gives medication or supplement doses, and always passes on red flags.
+
+## Android app
+
+The Android app is the same screens packaged with Capacitor. Data stays on the phone (or syncs to Supabase), and block alarms are scheduled with Android's own notifications, so they fire with the app closed and need no push server.
+
+- **Every push** to `main` or the working branch runs `.github/workflows/android.yml`, which builds a debug-signed APK and attaches it to the `android-latest` release (Releases → Cadence Android (latest build) → `cadence.apk`).
+- **Locally:** install JDK 21 and the Android SDK (set `ANDROID_HOME`), use Node 24, then `npm run android`. The APK lands in `android/app/build/outputs/apk/debug/`.
+- **Coach AI and payments in the app** call your web deployment: set `NEXT_PUBLIC_API_BASE` (as an Actions variable for CI builds) to its URL, and allow the app's origin (`https://localhost`) for CORS. Without it, the app uses the on-device coach.
+- **Google Play:** Play needs a signed release bundle. Run `npm run android:release` to build the AAB, sign it with your upload key (or set up signing in `android/app/build.gradle`), and upload it in Play Console. The app id is `app.cadence.athlete`; change it with `CADENCE_APP_ID` before your first upload, because it can't change afterwards.
+
 ## How it fits together
 
 - `lib/science.ts`: the sports-science engine: Hooper baseline and flags, sRPE, ACWR (needs 21 days of history), readiness zone, pain episodes, physio escalation, habit streaks.

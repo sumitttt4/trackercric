@@ -4,6 +4,7 @@ import { persist } from "zustand/middleware";
 import { uid } from "./dates";
 import { entitlement, newTrial, type Billing, type Entitlement } from "./plan";
 import { authHeaders, ensureUser, supabase, supabaseEnabled } from "./supabase";
+import { api } from "@/lib/api";
 
 interface BillingState {
   billing: Billing | null;
@@ -34,7 +35,7 @@ export const useBilling = create<BillingState>()(
       },
 
       async checkout() {
-        const r = await fetch("/api/billing/checkout", {
+        const r = await fetch(api("/api/billing/checkout"), {
           method: "POST",
           headers: { "content-type": "application/json", ...(await authHeaders()) },
           body: JSON.stringify({ deviceId: get().deviceId }),
@@ -46,7 +47,7 @@ export const useBilling = create<BillingState>()(
       },
 
       async verify(subscriptionId) {
-        const r = await fetch("/api/billing/verify", {
+        const r = await fetch(api("/api/billing/verify"), {
           method: "POST",
           headers: { "content-type": "application/json", ...(await authHeaders()) },
           body: JSON.stringify({ subscriptionId, deviceId: get().deviceId }),

@@ -9,6 +9,7 @@ export interface Profile {
   wake_time: string | null; // HH:MM
   sleep_target_hours: number | null;
   timezone: string | null; // IANA, so the server can time push alerts
+  body_weight_kg: number | null; // for gram-per-kg fuelling targets
   created_at: string;
 }
 
