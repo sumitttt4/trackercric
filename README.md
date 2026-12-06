@@ -19,7 +19,7 @@ Open http://localhost:3000 for the landing page, or http://localhost:3000/today 
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Sync to Supabase. Run the files in `supabase/migrations/` in order and enable anonymous sign-ins. The first visit writes the demo history to the new account. |
 | `DODO_PAYMENTS_API_KEY`, `DODO_PRODUCT_ID`, `DODO_PAYMENTS_WEBHOOK_KEY` | Pro checkout. See Pricing below. |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET` | Background alerts (Web Push) while the app is closed. Needs Supabase and `SUPABASE_SERVICE_ROLE_KEY` too. See Your day below. |
-| `NEXT_PUBLIC_PLAY_STORE_URL` | The Google Play listing the landing page links to. Until it's set, the badge reads "Coming soon on Google Play" and the page points to the web app. |
+| `NEXT_PUBLIC_PLAY_STORE_URL` | The Google Play listing the "Get it on Google Play" badges link to (e.g. `https://play.google.com/store/apps/details?id=your.package`). Until it's set, they open a Play Store search for Cadence. |
 
 ## Pricing
 

@@ -1,6 +1,7 @@
 import { cn } from "@/lib/cn";
 
-export const PLAY_STORE_URL = process.env.NEXT_PUBLIC_PLAY_STORE_URL || "";
+/** The app's Play listing. Set NEXT_PUBLIC_PLAY_STORE_URL to the details page; until then the badge opens a Play search. */
+export const PLAY_STORE_URL = process.env.NEXT_PUBLIC_PLAY_STORE_URL || "https://play.google.com/store/search?q=Cadence%20athlete&c=apps";
 
 /** The Google Play mark, for linking to the app's Play listing. */
 function PlayGlyph({ className }: { className?: string }) {
@@ -14,25 +15,21 @@ function PlayGlyph({ className }: { className?: string }) {
   );
 }
 
-/** Google Play download button. Until NEXT_PUBLIC_PLAY_STORE_URL is set it says the app is coming soon. */
+/** Google Play download button. */
 export function PlayBadge({ className, size = "lg" }: { className?: string; size?: "sm" | "lg" }) {
   const big = size === "lg";
-  const inner = (
-    <>
+  return (
+    <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label="Get Cadence on Google Play"
+      className={cn(
+        "inline-flex items-center gap-2.5 rounded-[14px] border border-white/15 bg-[#0d0d0c] text-white transition-transform hover:-translate-y-0.5",
+        big ? "h-[60px] px-5" : "h-11 px-3.5",
+        className,
+      )}>
       <PlayGlyph className={big ? "h-8 w-7" : "h-6 w-5"} />
       <span className="flex flex-col text-left leading-none">
-        <span className={cn("text-white/70", big ? "text-[11px]" : "text-[10px]")}>{PLAY_STORE_URL ? "Get it on" : "Coming soon on"}</span>
+        <span className={cn("text-white/70", big ? "text-[11px]" : "text-[10px]")}>Get it on</span>
         <span className={cn("mt-0.5 font-bold tracking-[-0.01em]", big ? "text-[19px]" : "text-[15px]")}>Google Play</span>
       </span>
-    </>
+    </a>
   );
-  const cls = cn(
-    "inline-flex items-center gap-2.5 rounded-[14px] border border-white/15 bg-[#0d0d0c] text-white transition-transform",
-    big ? "h-[60px] px-5" : "h-11 px-3.5",
-    PLAY_STORE_URL ? "hover:-translate-y-0.5" : "cursor-default opacity-90",
-    className,
-  );
-  return PLAY_STORE_URL
-    ? <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" className={cls} aria-label="Download Cadence on Google Play">{inner}</a>
-    : <span className={cls} aria-label="Cadence is coming soon on Google Play">{inner}</span>;
 }
