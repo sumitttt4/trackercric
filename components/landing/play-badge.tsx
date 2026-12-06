@@ -2,10 +2,14 @@ import { cn } from "@/lib/cn";
 
 export const PLAY_STORE_URL = process.env.NEXT_PUBLIC_PLAY_STORE_URL || "";
 
+/** The Google Play mark, for linking to the app's Play listing. */
 function PlayGlyph({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      <path d="M6 3.8v16.4c0 .8.9 1.3 1.6.9l13-8.2c.6-.4.6-1.4 0-1.8l-13-8.2C6.9 2.5 6 3 6 3.8Z" fill="currentColor" />
+    <svg viewBox="0 0 28 30" className={className} aria-hidden>
+      <path d="M1.2 1.1C.8 1.6.6 2.2.6 3v24c0 .8.2 1.4.6 1.9L14.6 15 1.2 1.1Z" fill="#4285F4" />
+      <path d="M19.1 19.6 14.6 15l4.5-4.6 5.4 3.1c1.5.9 1.5 2.3 0 3.1l-5.4 3Z" fill="#FBBC04" />
+      <path d="M19.1 19.6 14.6 15 1.2 28.9c.5.5 1.3.6 2.2.1l15.7-9.4Z" fill="#EA4335" />
+      <path d="M19.1 10.4 3.4 1C2.5.5 1.7.6 1.2 1.1L14.6 15l4.5-4.6Z" fill="#34A853" />
     </svg>
   );
 }
@@ -15,7 +19,7 @@ export function PlayBadge({ className, size = "lg" }: { className?: string; size
   const big = size === "lg";
   const inner = (
     <>
-      <PlayGlyph className={big ? "size-7" : "size-5"} />
+      <PlayGlyph className={big ? "h-8 w-7" : "h-6 w-5"} />
       <span className="flex flex-col text-left leading-none">
         <span className={cn("text-white/70", big ? "text-[11px]" : "text-[10px]")}>{PLAY_STORE_URL ? "Get it on" : "Coming soon on"}</span>
         <span className={cn("mt-0.5 font-bold tracking-[-0.01em]", big ? "text-[19px]" : "text-[15px]")}>Google Play</span>

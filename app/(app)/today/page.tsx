@@ -64,8 +64,8 @@ export default function TodayPage() {
         <UpNext />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-5">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-5">
           <MorningBrief />
           <section className="panel p-5">
             <div className="mb-3 flex items-center justify-between">
@@ -76,7 +76,7 @@ export default function TodayPage() {
           </section>
           <HabitStack />
         </div>
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <div className="hidden space-y-5 lg:block">
             <QuickActions />
             <UpNext />

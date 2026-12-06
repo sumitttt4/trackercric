@@ -65,7 +65,7 @@ export function buildSeed(userId: string, end: ISODate, days = 45): Dataset {
 
   const profile: Profile = {
     id: userId,
-    full_name: "Arjun Mehta",
+    full_name: "Amit Sharma",
     primary_sport: "Cricket, fast bowler",
     affirmation_text: "I am the bowler who finishes the spell as fast as I started it.",
     affirmation_image_url: null,

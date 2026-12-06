@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PlayBadge } from "@/components/landing/play-badge";
 import { Phone } from "@/components/landing/phone";
 import { Mascot, type Pose } from "@/components/mascot";
@@ -9,7 +8,7 @@ import { FREE_FEATURES, PRO_FEATURES, PRO_PRICE_INR, TRIAL_DAYS } from "@/lib/pl
 
 export const metadata: Metadata = {
   title: "Cadence: the daily tracker for athletes",
-  description: "Check in each morning, log training in seconds, plan your day with alarms and to-dos, and get a coach that reads your numbers. Free on Android.",
+  description: "Check in each morning, log training in seconds, plan your day with alarms and to-dos, and get a coach that reads your numbers. Get it on Google Play.",
 };
 
 const FEATURES: Array<{ pose: Pose; title: string; body: string }> = [
@@ -28,7 +27,7 @@ export default function Landing() {
         <nav className="flex items-center gap-1 sm:gap-2">
           <a href="#features" className="hidden rounded-full px-3 py-2 text-[14px] text-ink-2 hover:text-ink sm:block">Features</a>
           <a href="#pricing" className="hidden rounded-full px-3 py-2 text-[14px] text-ink-2 hover:text-ink sm:block">Pricing</a>
-          <Link href="/today" className="rounded-full border border-line bg-card px-4 py-2 text-[14px] font-semibold hover:border-line-strong">Open web app</Link>
+          <PlayBadge size="sm" />
         </nav>
       </header>
 
@@ -43,11 +42,8 @@ export default function Landing() {
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <PlayBadge />
-            <Link href="/today" className="inline-flex h-[60px] items-center rounded-[14px] border border-line bg-card px-5 text-[15px] font-semibold hover:border-line-strong">
-              Try it in your browser
-            </Link>
           </div>
-          <p className="mt-4 text-[14px] text-ink-3">{TRIAL_DAYS} days of Pro free. No card needed.</p>
+          <p className="mt-4 text-[14px] text-ink-3">For Android. {TRIAL_DAYS} days of Pro free, no card needed.</p>
         </div>
 
         <div className="relative mx-auto w-full max-w-[420px]">
@@ -114,7 +110,6 @@ export default function Landing() {
             <p className="mt-4 text-[17px] text-on-ink/70">Download Cadence, set tomorrow&apos;s wake-up alarm, and let Kip handle the rest.</p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <PlayBadge />
-              <Link href="/today" className="text-[15px] font-semibold text-on-ink/80 underline-offset-4 hover:text-on-ink hover:underline">Or use the web app</Link>
             </div>
           </div>
           <Mascot pose="cheer" size={260} className="absolute -bottom-6 right-2 hidden opacity-95 md:block lg:right-16" />
