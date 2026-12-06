@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SPRING, cn } from "@/lib/cn";
 
-const TABS = [{ href: "/plan", label: "Day" }, { href: "/habits", label: "Habits" }];
+const TABS = [{ href: "/plan", label: "Day" }, { href: "/habits", label: "Habits" }, { href: "/goals", label: "Goals" }];
 
 export function PlanTabs() {
   const path = usePathname();

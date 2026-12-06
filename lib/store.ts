@@ -3,10 +3,11 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { addDays, today, uid } from "./dates";
 import { hooperTotal, sessionLoad } from "./science";
-import { buildSeed, type Dataset } from "./seed";
+import { buildSeed, seedSchedule, type Dataset } from "./seed";
+import type { Adjustment } from "./schedule";
 import { ensureUser, remoteDelete, remoteLoad, remoteSeed, remoteUpsert, supabaseEnabled } from "./supabase";
 import type {
-  Alarm, DailyCheckin, Habit, HabitLog, ISODate, LifeNote, PainLog, Profile, Todo, TrainingSession,
+  DailyCheckin, DayBlock, DayBlockLog, Goal, GoalMilestone, Habit, HabitLog, ISODate, LifeNote, PainLog, Profile, Todo, TrainingSession,
 } from "./types";
 
 export type CheckinInput = Pick<DailyCheckin, "sleep_quality" | "stress" | "fatigue" | "soreness"> &
@@ -35,10 +36,23 @@ interface State extends Dataset {
   updateTodo: (id: string, patch: Partial<Todo>) => void;
   toggleTodo: (id: string) => void;
   deleteTodo: (id: string) => void;
-  addAlarm: (a: Pick<Alarm, "label" | "time"> & Partial<Pick<Alarm, "days" | "kind">>) => Alarm;
-  updateAlarm: (id: string, patch: Partial<Alarm>) => void;
-  deleteAlarm: (id: string) => void;
+  addBlock: (b: BlockInput) => DayBlock;
+  updateBlock: (id: string, patch: Partial<DayBlock>) => void;
+  deleteBlock: (id: string) => void;
+  /** Today-only state for a block: done, snoozed, shifted or renamed. */
+  setBlockLog: (blockId: string, date: ISODate, patch: Partial<DayBlockLog>) => DayBlockLog;
+  completeBlock: (blockId: string, date: ISODate, done?: boolean) => void;
+  adaptDay: (adjustments: Adjustment[], date?: ISODate) => number;
+  addGoal: (g: GoalInput) => Goal;
+  updateGoal: (id: string, patch: Partial<Goal>) => void;
+  deleteGoal: (id: string) => void;
+  addMilestone: (goalId: string, title: string, due?: ISODate | null) => GoalMilestone;
+  toggleMilestone: (id: string) => void;
+  deleteMilestone: (id: string) => void;
 }
+
+export type BlockInput = Pick<DayBlock, "title" | "start_time"> & Partial<Omit<DayBlock, "id" | "user_id" | "created_at">>;
+export type GoalInput = Pick<Goal, "title" | "goal_type"> & Partial<Omit<Goal, "id" | "user_id" | "created_at">>;
 
 const LOCAL_USER = "00000000-0000-4000-8000-000000000001";
 const stamp = () => new Date().toISOString();
@@ -193,39 +207,122 @@ export const useStore = create<State>()(
         void remoteDelete("todos", { id });
       },
 
-      addAlarm(a) {
-        const row: Alarm = {
-          id: uid(), user_id: get().profile.id, label: a.label, time: a.time, days: a.days ?? [], kind: a.kind ?? "custom",
-          enabled: true, last_fired: null, snooze_until: null, created_at: stamp(),
+      addBlock(b) {
+        const row: DayBlock = {
+          id: uid(), user_id: get().profile.id, title: b.title, category: b.category ?? "other", start_time: b.start_time,
+          duration_minutes: b.duration_minutes ?? 30, repeat_days: b.repeat_days ?? [1, 2, 3, 4, 5, 6, 7],
+          alarm_enabled: b.alarm_enabled ?? true, push_enabled: b.push_enabled ?? b.alarm_enabled ?? true,
+          only_if_incomplete: b.only_if_incomplete ?? false, linked_habit_id: b.linked_habit_id ?? null,
+          linked_goal_id: b.linked_goal_id ?? null, created_at: stamp(),
         };
-        set({ alarms: [...get().alarms, row] });
-        void remoteUpsert("alarms", row);
+        set({ blocks: [...get().blocks, row] });
+        void remoteUpsert("day_blocks", row);
         return row;
       },
 
-      updateAlarm(id, patch) {
-        const alarms = get().alarms.map((a) => (a.id === id ? { ...a, ...patch } : a));
-        set({ alarms });
-        const row = alarms.find((a) => a.id === id);
-        if (row) void remoteUpsert("alarms", row);
+      updateBlock(id, patch) {
+        const blocks = get().blocks.map((b) => (b.id === id ? { ...b, ...patch } : b));
+        set({ blocks });
+        const row = blocks.find((b) => b.id === id);
+        if (row) void remoteUpsert("day_blocks", row);
       },
 
-      deleteAlarm(id) {
-        set({ alarms: get().alarms.filter((a) => a.id !== id) });
-        void remoteDelete("alarms", { id });
+      deleteBlock(id) {
+        set({ blocks: get().blocks.filter((b) => b.id !== id), blockLogs: get().blockLogs.filter((l) => l.block_id !== id) });
+        void remoteDelete("day_blocks", { id });
+      },
+
+      setBlockLog(blockId, date, patch) {
+        const existing = get().blockLogs.find((l) => l.block_id === blockId && l.date === date);
+        const row: DayBlockLog = {
+          ...(existing ?? {
+            id: uid(), block_id: blockId, user_id: get().profile.id, date, status: "pending",
+            snoozed_until: null, notified_at: null, shifted_start: null, override_title: null, override_category: null,
+          }),
+          ...patch,
+        };
+        set({ blockLogs: existing ? get().blockLogs.map((l) => (l === existing ? row : l)) : [...get().blockLogs, row] });
+        void remoteUpsert("day_block_logs", row);
+        return row;
+      },
+
+      completeBlock(blockId, date, done = true) {
+        get().setBlockLog(blockId, date, { status: done ? "completed" : "pending", snoozed_until: null });
+        const habitId = get().blocks.find((b) => b.id === blockId)?.linked_habit_id;
+        if (habitId) get().toggleHabit(habitId, date, done);
+      },
+
+      adaptDay(adjustments, date = today()) {
+        for (const a of adjustments) {
+          get().setBlockLog(a.block_id, date, {
+            ...(a.title ? { override_title: a.title } : {}),
+            ...(a.category ? { override_category: a.category } : {}),
+            ...(a.start ? { shifted_start: a.start, notified_at: null } : {}),
+            ...(a.skip ? { status: "skipped" as const } : {}),
+          });
+        }
+        return adjustments.length;
+      },
+
+      addGoal(g) {
+        const row: Goal = {
+          id: uid(), user_id: get().profile.id, title: g.title, goal_type: g.goal_type, metric_label: g.metric_label ?? null,
+          start_value: g.start_value ?? g.current_value ?? null, current_value: g.current_value ?? null, target_value: g.target_value ?? null,
+          target_date: g.target_date ?? null, linked_habit_id: g.linked_habit_id ?? null, is_north_star: g.is_north_star ?? false,
+          status: g.status ?? "active", created_at: stamp(),
+        };
+        let goals = [...get().goals, row];
+        if (row.is_north_star) goals = goals.map((x) => (x.id === row.id ? x : { ...x, is_north_star: false }));
+        set({ goals });
+        void remoteUpsert("goals", row.is_north_star ? goals : row);
+        return row;
+      },
+
+      updateGoal(id, patch) {
+        const before = get().goals;
+        let goals = before.map((g) => (g.id === id ? { ...g, ...patch } : g));
+        if (patch.is_north_star) goals = goals.map((g) => (g.id === id ? g : { ...g, is_north_star: false }));
+        set({ goals });
+        void remoteUpsert("goals", goals.filter((g, i) => g !== before[i]));
+      },
+
+      deleteGoal(id) {
+        set({ goals: get().goals.filter((g) => g.id !== id), milestones: get().milestones.filter((m) => m.goal_id !== id) });
+        void remoteDelete("goals", { id });
+      },
+
+      addMilestone(goalId, title, due = null) {
+        const row: GoalMilestone = { id: uid(), goal_id: goalId, title, due_date: due, completed: false };
+        set({ milestones: [...get().milestones, row] });
+        void remoteUpsert("goal_milestones", row);
+        return row;
+      },
+
+      toggleMilestone(id) {
+        const milestones = get().milestones.map((m) => (m.id === id ? { ...m, completed: !m.completed } : m));
+        set({ milestones });
+        const row = milestones.find((m) => m.id === id);
+        if (row) void remoteUpsert("goal_milestones", row);
+      },
+
+      deleteMilestone(id) {
+        set({ milestones: get().milestones.filter((m) => m.id !== id) });
+        void remoteDelete("goal_milestones", { id });
       },
     }),
     {
       name: "cadence-v1",
-      partialize: ({ profile, checkins, habits, habitLogs, sessions, pain, notes, alarms, todos }) =>
-        ({ profile, checkins, habits, habitLogs, sessions, pain, notes, alarms, todos }),
+      partialize: ({ profile, checkins, habits, habitLogs, sessions, pain, notes, todos, blocks, blockLogs, goals, milestones }) =>
+        ({ profile, checkins, habits, habitLogs, sessions, pain, notes, todos, blocks, blockLogs, goals, milestones }),
       // A demo opened weeks later should still look alive: shift the seed forward if it went stale.
       merge: (persisted, current) => {
         const p = persisted as Partial<Dataset> | undefined;
         if (!p?.profile) return current;
         const lastActivity = [...(p.checkins ?? []), ...(p.sessions ?? [])].map((x) => x.date).sort().at(-1);
         if (lastActivity && lastActivity < addDays(today(), -21)) return current;
-        return { ...current, ...p };
+        // Saved before the day timeline existed: build a schedule around the saved habits.
+        if (!p.blocks) Object.assign(p, seedSchedule(p.profile.id, p.habits ?? [], today()));
+        return { ...current, ...p, profile: { ...current.profile, ...p.profile } };
       },
     },
   ),
@@ -233,5 +330,8 @@ export const useStore = create<State>()(
 
 export function useDataset(): Dataset {
   const s = useStore();
-  return { profile: s.profile, checkins: s.checkins, habits: s.habits, habitLogs: s.habitLogs, sessions: s.sessions, pain: s.pain, notes: s.notes, alarms: s.alarms, todos: s.todos };
+  return {
+    profile: s.profile, checkins: s.checkins, habits: s.habits, habitLogs: s.habitLogs, sessions: s.sessions, pain: s.pain, notes: s.notes,
+    todos: s.todos, blocks: s.blocks, blockLogs: s.blockLogs, goals: s.goals, milestones: s.milestones,
+  };
 }

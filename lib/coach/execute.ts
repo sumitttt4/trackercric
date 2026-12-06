@@ -5,6 +5,11 @@ import { bodyPartLabel, habitStats, needsPhysio, openEpisodes, readiness } from 
 import { useStore } from "../store";
 import type { CoachToolName } from "./tools";
 import { monthDates } from "../dates";
+import { goalProgress, goalSummary } from "../goals";
+import { CATEGORY, EVERY_DAY, blocksOn, repeatText, type Adjustment } from "../schedule";
+import type { BlockCategory } from "../types";
+
+const CATEGORY_KEYS = Object.keys(CATEGORY) as BlockCategory[];
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 
@@ -36,7 +41,10 @@ export function findHabit(title: string) {
 export function executeCoachTool(name: CoachToolName | string, input: Record<string, unknown>): unknown {
   const st = useStore.getState();
   const asOf = today();
-  const data = { profile: st.profile, checkins: st.checkins, habits: st.habits, habitLogs: st.habitLogs, sessions: st.sessions, pain: st.pain, notes: st.notes, alarms: st.alarms, todos: st.todos };
+  const data = {
+    profile: st.profile, checkins: st.checkins, habits: st.habits, habitLogs: st.habitLogs, sessions: st.sessions, pain: st.pain, notes: st.notes,
+    todos: st.todos, blocks: st.blocks, blockLogs: st.blockLogs, goals: st.goals, milestones: st.milestones,
+  };
 
   switch (name) {
     case "getAthleteSnapshot":
@@ -89,13 +97,79 @@ export function executeCoachTool(name: CoachToolName | string, input: Record<str
       return { saved: true, id: row.id, title: row.title, date: row.date, time: row.due_time, remind: row.remind };
     }
 
-    case "setAlarm": {
-      const time = String(input.time ?? "");
-      if (!/^\d{1,2}:\d{2}$/.test(time)) return { saved: false, error: "Time must be HH:MM" };
-      const days = Array.isArray(input.days) ? (input.days as number[]).filter((d) => d >= 0 && d <= 6) : [];
-      const row = st.addAlarm({ label: String(input.label).trim() || "Alarm", time: time.padStart(5, "0"), days });
-      return { saved: true, id: row.id, label: row.label, time: row.time, days: row.days };
+    case "createDayBlockAndAlarm": {
+      const time = String(input.start_time ?? "");
+      if (!/^\d{1,2}:\d{2}$/.test(time)) return { saved: false, error: "start_time must be HH:MM" };
+      const days = Array.isArray(input.repeat_days) ? [...new Set((input.repeat_days as number[]).filter((d) => d >= 1 && d <= 7))].sort() : [];
+      const habit = input.linked_habit_title ? findHabit(String(input.linked_habit_title)) : null;
+      const alarm = input.alarm_enabled !== false;
+      const row = st.addBlock({
+        title: String(input.title).trim() || "Block",
+        category: (CATEGORY_KEYS.includes(input.category as BlockCategory) ? input.category : "other") as BlockCategory,
+        start_time: time.padStart(5, "0"),
+        duration_minutes: Number(input.duration_minutes) || 30,
+        repeat_days: days.length ? days : EVERY_DAY,
+        alarm_enabled: alarm, push_enabled: alarm,
+        linked_habit_id: habit?.id ?? null,
+        only_if_incomplete: Boolean(input.only_if_incomplete && habit),
+      });
+      return { saved: true, id: row.id, title: row.title, category: row.category, start_time: row.start_time, duration_minutes: row.duration_minutes, repeat: repeatText(row.repeat_days, useStore.getState().blocks), alarm: row.alarm_enabled, linked_habit: habit?.title ?? null };
     }
+
+    case "setOrUpdateGoal": {
+      const title = String(input.title ?? "").trim();
+      const q = norm(title);
+      const existing = st.goals.find((g) => norm(g.title) === q) ?? st.goals.find((g) => g.status === "active" && (norm(g.title).includes(q) || q.includes(norm(g.title))));
+      const habit = input.linked_habit_title ? findHabit(String(input.linked_habit_title)) : null;
+      const num = (v: unknown) => (typeof v === "number" && !Number.isNaN(v) ? v : undefined);
+      const patch = {
+        ...(num(input.target_value) !== undefined ? { target_value: num(input.target_value)! } : {}),
+        ...(num(input.current_value) !== undefined ? { current_value: num(input.current_value)! } : {}),
+        ...(input.metric_label ? { metric_label: String(input.metric_label) } : {}),
+        ...(typeof input.target_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.target_date) ? { target_date: input.target_date } : {}),
+        ...(typeof input.is_north_star === "boolean" ? { is_north_star: input.is_north_star } : {}),
+        ...(habit ? { linked_habit_id: habit.id } : {}),
+      };
+      let goal;
+      let created = false;
+      if (existing) {
+        st.updateGoal(existing.id, patch);
+        goal = useStore.getState().goals.find((g) => g.id === existing.id)!;
+      } else {
+        const type = (["performance", "process", "recovery", "event"] as const).find((t) => t === input.goal_type) ?? (patch.target_date && patch.target_value === undefined ? "event" : "performance");
+        goal = st.addGoal({ title: title || "New goal", goal_type: type, ...patch });
+        created = true;
+      }
+      const s = useStore.getState();
+      const p = goalProgress(goal, s, s.milestones, asOf);
+      return { saved: true, created, id: goal.id, title: goal.title, goal_type: goal.goal_type, current: p.current, target: p.target, unit: p.unit, progress_pct: Math.round(p.pct * 100), days_left: p.daysLeft, north_star: goal.is_north_star };
+    }
+
+    case "rescheduleTodayForReadiness": {
+      const ids = new Set(st.blocks.map((b) => b.id));
+      const raw = Array.isArray(input.adjustments) ? (input.adjustments as Adjustment[]) : [];
+      const adjustments = raw.filter((a) => ids.has(a.block_id)).map((a) => ({
+        block_id: a.block_id,
+        ...(a.title ? { title: String(a.title) } : {}),
+        ...(a.category && CATEGORY_KEYS.includes(a.category) ? { category: a.category } : {}),
+        ...(a.start && /^\d{1,2}:\d{2}$/.test(a.start) ? { start: a.start.padStart(5, "0") } : {}),
+        ...(a.skip ? { skip: true } : {}),
+      }));
+      if (!adjustments.length) return { saved: false, error: "No adjustment named a block on today's timeline", today_blocks: blocksOn(st.blocks, st.blockLogs, asOf).map((p) => ({ block_id: p.block.id, title: p.title, start: p.start })) };
+      st.adaptDay(adjustments, asOf);
+      const s = useStore.getState();
+      const placed = blocksOn(s.blocks, s.blockLogs, asOf);
+      return {
+        saved: true, reason: String(input.reason ?? ""),
+        changes: adjustments.map((a) => {
+          const p = placed.find((x) => x.block.id === a.block_id)!;
+          return { block_id: a.block_id, from: st.blocks.find((b) => b.id === a.block_id)!.title, title: p.title, category: p.category, start: p.start, skipped: p.status === "skipped" };
+        }),
+      };
+    }
+
+    case "getGoalProgressSummary":
+      return goalSummary(st.goals, st.milestones, data, asOf);
 
     case "generatePhysioBrief":
       return physioBrief(data, asOf);

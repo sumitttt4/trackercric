@@ -1,9 +1,11 @@
 "use client";
 import { Mascot } from "@/components/mascot";
 import Link from "next/link";
+import { AdaptDay } from "@/components/plan/adapt-day";
 import { TodoList } from "@/components/plan/todo-list";
 import { ThemeButton } from "@/components/theme-toggle";
 import { HabitStack } from "@/components/today/habit-stack";
+import { NorthStar } from "@/components/today/north-star";
 import { MorningBrief } from "@/components/today/morning-brief";
 import { QuickActions } from "@/components/today/quick-actions";
 import { ReadinessCard, useReadiness } from "@/components/today/readiness-card";
@@ -48,6 +50,7 @@ export default function TodayPage() {
               <span style={{ color: ZONE_TONE[r.zone].hex }} className="font-medium">{ZONE_COPY[r.zone].label}.</span>{" "}
               {ZONE_COPY[r.zone].verdict}
             </p>
+            <div className="mt-3"><NorthStar /></div>
           </div>
           <div className="flex flex-row-reverse items-end justify-end gap-2 self-start sm:flex-row sm:self-auto">
             <Mascot pose={r.zone === "green" ? "wave" : r.zone === "amber" ? "stretch" : "rest"} size={80} />
@@ -57,6 +60,8 @@ export default function TodayPage() {
           </div>
         </div>
       </header>
+
+      <AdaptDay compact />
 
       {/* Phones: the two things you act on first, before the longer lists. */}
       <div className="space-y-5 lg:hidden">

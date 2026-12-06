@@ -9,10 +9,10 @@ import {
   BodyPartMuscleIcon, BubbleChatIcon, Calendar03Icon, Cancel01Icon, CheckListIcon, Clock01Icon, ComputerIcon, Delete02Icon,
   File01Icon, FileDownloadIcon, Fire02Icon, ImageAdd01Icon, Loading03Icon, Maximize01Icon, Mic01Icon, Moon02Icon,
   Notification01Icon, Notification03Icon, NotificationOff01Icon, PrinterIcon, Pulse01Icon, Search01Icon,
-  SquareIcon, SquareLock02Icon, Stethoscope02Icon, Sun03Icon, SunriseIcon, Tick02Icon, Undo02Icon,
+  SquareIcon, SquareLock02Icon, Target02Icon, ArrowDown01Icon, PencilEdit02Icon, Stethoscope02Icon, Sun03Icon, SunriseIcon, Tick02Icon, Undo02Icon,
 } from "@hugeicons/core-free-icons";
 
-export interface IconProps { className?: string; strokeWidth?: number; size?: number | string; "aria-hidden"?: boolean }
+export interface IconProps { className?: string; strokeWidth?: number; size?: number | string; style?: React.CSSProperties; "aria-hidden"?: boolean; "aria-label"?: string }
 export type Icon = (p: IconProps) => React.ReactElement;
 
 function make(svg: IconSvgElement): Icon {
@@ -48,6 +48,9 @@ export const MessageCircle = make(BubbleChatIcon);
 export const Mic = make(Mic01Icon);
 export const Monitor = make(ComputerIcon);
 export const Moon = make(Moon02Icon);
+export const Target = make(Target02Icon);
+export const ChevronDown = make(ArrowDown01Icon);
+export const Pencil = make(PencilEdit02Icon);
 export const PersonStanding = make(BodyPartMuscleIcon);
 export const Plus = make(Add01Icon);
 export const Printer = make(PrinterIcon);

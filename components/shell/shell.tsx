@@ -15,9 +15,9 @@ import { SPRING, cn } from "@/lib/cn";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 
-const NAV: Array<{ href: string; label: string; icon: typeof Sun; also?: string }> = [
+const NAV: Array<{ href: string; label: string; icon: typeof Sun; also?: string[] }> = [
   { href: "/today", label: "Today", icon: Sun },
-  { href: "/plan", label: "Plan", icon: CalendarClock, also: "/habits" },
+  { href: "/plan", label: "Plan", icon: CalendarClock, also: ["/habits", "/goals"] },
   { href: "/training", label: "Training", icon: Activity },
   { href: "/body", label: "Body", icon: PersonStanding },
   { href: "/coach", label: "Coach", icon: MessageCircle },
@@ -40,7 +40,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const hydrated = useHydrated();
   const setCoach = useUI((s) => s.setCoach);
-  const isActive = (href: string) => (path.startsWith(href) || NAV.some((n) => n.href === href && n.also && path.startsWith(n.also)));
+  const isActive = (href: string) => (path.startsWith(href) || NAV.some((n) => n.href === href && n.also?.some((a) => path.startsWith(a))));
 
   return (
     <CoachProvider>

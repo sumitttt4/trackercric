@@ -1,5 +1,6 @@
 "use client";
 import { PlanChip } from "@/components/billing/plan-chip";
+import { PushSetting } from "@/components/plan/notify-banner";
 import { ThemeSwitch } from "@/components/theme-toggle";
 import { ImagePlus, RotateCcw, Trash2 } from "@/components/ui/icons";
 import { useEffect, useRef, useState } from "react";
@@ -31,13 +32,14 @@ export function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => 
   useEffect(() => { if (open) setF(profile); }, [open, profile]);
 
   return (
-    <Sheet open={open} onClose={onClose} title="Profile" description="Your name and sport, used by the coach and the physio report.">
+    <Sheet open={open} onClose={onClose} title="Profile" description="Your name, sport and settings.">
       <TextField label="Name" value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} />
       <TextField label="Sport and role" value={f.primary_sport} onChange={(e) => setF({ ...f, primary_sport: e.target.value })} />
       <div className="flex items-center justify-between py-3">
         <span className="text-[15px] font-medium">Appearance</span>
         <ThemeSwitch />
       </div>
+      <PushSetting />
       <PlanChip className="mt-2" />
       <Button size="lg" className="mt-5 w-full" onClick={() => { update(f); notify("Profile saved"); onClose(); }}>Save profile</Button>
       <button onClick={() => { if (confirm("Replace all entries with the 45-day demo history?")) { reset(); notify("Demo data restored"); onClose(); } }}

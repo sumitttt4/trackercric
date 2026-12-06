@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 const FEATURES: Array<{ pose: Pose; title: string; body: string }> = [
   { pose: "wave", title: "A 30-second morning check-in", body: "Rate sleep, stress, fatigue and soreness. Cadence compares it with your own two-week baseline and tells you to push, watch or back off." },
   { pose: "run", title: "Training load that means something", body: "Log minutes and effort. Cadence tracks this week against your four-week average and flags spikes before they turn into injuries." },
-  { pose: "stretch", title: "Your whole day in one place", body: "Alarms for wake-up, prehab and lights out. To-dos with reminders. Habits with streaks you'll want to keep." },
+  { pose: "stretch", title: "Your whole day in one place", body: "A timeline from wake-up to lights out, with an alarm on every block. Goals with a countdown. Habits with streaks you'll want to keep." },
   { pose: "cheer", title: "A coach that knows your numbers", body: "Say “75 min football, felt like an 8, hamstring tight” and it's logged. Ask how you're tracking and get an answer from your own data." },
 ];
 
@@ -77,7 +77,7 @@ export default function Landing() {
 
           <div className="mt-20 grid items-center gap-12 lg:grid-cols-2">
             <div className="relative mx-auto h-[500px] w-full max-w-[460px] sm:h-[600px]">
-              <Phone src="/landing/plan.png" alt="The Plan screen with to-dos, reminders and alarms" className="absolute left-0 top-0 w-[200px] -rotate-[4deg] sm:w-[260px]" />
+              <Phone src="/landing/plan.png" alt="The Plan screen: the day as a timeline of blocks with alarms, beside the to-do list" className="absolute left-0 top-0 w-[200px] -rotate-[4deg] sm:w-[260px]" />
               <Phone src="/landing/training.png" alt="The Training screen showing this week's load against the four-week average" className="absolute right-0 top-16 w-[200px] rotate-[4deg] sm:w-[260px]" />
             </div>
             <div>

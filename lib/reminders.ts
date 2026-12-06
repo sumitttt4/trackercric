@@ -1,43 +1,9 @@
 "use client";
 import { addDays, today, toISO } from "./dates";
 import { nowMinutes, toMinutes } from "./time";
-import type { Alarm, Todo } from "./types";
+import type { Todo } from "./types";
 
-const WINDOW_MIN = 30; // don't ring for alarms more than 30 min old (e.g. app opened late)
-
-export function nextAlarmAt(a: Alarm, now = new Date()): Date | null {
-  if (!a.enabled) return null;
-  if (a.snooze_until && new Date(a.snooze_until) > now) return new Date(a.snooze_until);
-  const [h, m] = a.time.split(":").map(Number);
-  for (let i = 0; i < 8; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, h, m);
-    if (d <= now) continue;
-    if (a.days.length && !a.days.includes(d.getDay())) continue;
-    if (i === 0 && a.last_fired === toISO(d)) continue;
-    return d;
-  }
-  return null;
-}
-
-export function upcomingAlarm(alarms: Alarm[], now = new Date()) {
-  return alarms
-    .map((a) => ({ a, at: nextAlarmAt(a, now) }))
-    .filter((x): x is { a: Alarm; at: Date } => x.at !== null)
-    .sort((x, y) => x.at.getTime() - y.at.getTime())[0] ?? null;
-}
-
-export function dueAlarms(alarms: Alarm[], now = new Date()): Alarm[] {
-  const t = toISO(now);
-  const mins = nowMinutes(now);
-  return alarms.filter((a) => {
-    if (!a.enabled) return false;
-    if (a.snooze_until) return new Date(a.snooze_until) <= now;
-    if (a.last_fired === t) return false;
-    if (a.days.length && !a.days.includes(now.getDay())) return false;
-    const diff = mins - toMinutes(a.time);
-    return diff >= 0 && diff < WINDOW_MIN;
-  });
-}
+const WINDOW_MIN = 30; // a reminder more than 30 min late (app was closed) is dropped
 
 export function dueTodos(todos: Todo[], now = new Date()): Todo[] {
   const t = toISO(now);

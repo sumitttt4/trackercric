@@ -6,6 +6,9 @@ export interface Profile {
   primary_sport: string;
   affirmation_text: string;
   affirmation_image_url: string | null;
+  wake_time: string | null; // HH:MM
+  sleep_target_hours: number | null;
+  timezone: string | null; // IANA, so the server can time push alerts
   created_at: string;
 }
 
@@ -85,19 +88,65 @@ export interface LifeNote {
 
 export type Zone = "green" | "amber" | "red";
 
-export type AlarmKind = "wake" | "training" | "hydration" | "recovery" | "sleep" | "custom";
+export type BlockCategory = "wake" | "fuel" | "training" | "hydration" | "recovery" | "mindset" | "sleep" | "other";
 
-export interface Alarm {
+/** A repeating slot in the athlete's day. Alarms are blocks with alarm_enabled. */
+export interface DayBlock {
   id: string;
   user_id: string;
-  label: string;
-  time: string; // HH:MM, 24h local
-  days: number[]; // 0 = Sunday … 6; empty = one-off (next occurrence)
-  kind: AlarmKind;
-  enabled: boolean;
-  last_fired: ISODate | null;
-  snooze_until: string | null; // ISO timestamp
+  title: string;
+  category: BlockCategory;
+  start_time: string; // HH:MM, 24h local
+  duration_minutes: number;
+  repeat_days: number[]; // ISO weekdays: 1 = Monday … 7 = Sunday
+  alarm_enabled: boolean;
+  push_enabled: boolean;
+  only_if_incomplete: boolean; // skip the alert when the linked habit is already done today
+  linked_habit_id: string | null;
+  linked_goal_id: string | null;
   created_at: string;
+}
+
+export type BlockStatus = "pending" | "completed" | "skipped" | "snoozed";
+
+/** One block on one date: done, snoozed, or changed for today only. */
+export interface DayBlockLog {
+  id: string;
+  block_id: string;
+  user_id: string;
+  date: ISODate;
+  status: BlockStatus;
+  snoozed_until: string | null;
+  notified_at: string | null;
+  shifted_start: string | null; // HH:MM, today only
+  override_title: string | null;
+  override_category: BlockCategory | null;
+}
+
+export type GoalType = "performance" | "process" | "recovery" | "event";
+
+export interface Goal {
+  id: string;
+  user_id: string;
+  title: string;
+  goal_type: GoalType;
+  metric_label: string | null;
+  start_value: number | null;
+  current_value: number | null;
+  target_value: number | null;
+  target_date: ISODate | null;
+  linked_habit_id: string | null;
+  is_north_star: boolean;
+  status: "active" | "completed" | "paused";
+  created_at: string;
+}
+
+export interface GoalMilestone {
+  id: string;
+  goal_id: string;
+  title: string;
+  due_date: ISODate | null;
+  completed: boolean;
 }
 
 export interface Todo {

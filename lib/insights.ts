@@ -3,6 +3,8 @@ import { addDays, daysBetween, fmtShort, monthDates, range } from "./dates";
 import {
   acwr, bodyPartLabel, habitStats, hooperState, needsPhysio, painEpisodes, readiness, weeklyLoads,
 } from "./science";
+import { goalSummary } from "./goals";
+import { blocksOn } from "./schedule";
 import type { Dataset } from "./seed";
 import type { ISODate } from "./types";
 
@@ -41,6 +43,8 @@ export function athleteSnapshot(d: Dataset, asOf: ISODate, days: number) {
       .filter((e) => e.status !== "resolved" || e.latest.date >= from)
       .map((e) => ({ body_part: e.body_part, label: bodyPartLabel(e.body_part), status: e.status, latest_severity: e.latest.severity, peak_severity: e.peak, pain_type: e.latest.pain_type, started: e.started, days: e.days, escalating: e.escalating, physio_flag: needsPhysio(e) })),
     life_notes: within(d.notes).map(({ date, content, tags }) => ({ date, content, tags })),
+    today_blocks: blocksOn(d.blocks, d.blockLogs, asOf).map((p) => ({ block_id: p.block.id, title: p.title, category: p.category, start: p.start, duration_minutes: p.block.duration_minutes, status: p.status, alarm: p.block.alarm_enabled, adapted: p.adapted })),
+    goals: goalSummary(d.goals, d.milestones, d, asOf).goals.map(({ milestones: _m, ...g }) => g),
   };
 }
 

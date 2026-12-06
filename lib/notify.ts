@@ -15,16 +15,24 @@ export async function registerServiceWorker() {
   try { await navigator.serviceWorker.register("/sw.js"); } catch { /* notifications fall back to the page */ }
 }
 
-export async function showNotification(title: string, body: string, tag: string, url = "/plan") {
+export async function showNotification(title: string, body: string, tag: string, url = "/plan", block?: { blockId: string; date: string }) {
   if (notificationPermission() !== "granted") return;
-  const options: NotificationOptions & { vibrate?: number[]; renotify?: boolean } = {
-    body, tag, icon: "/icon.svg", badge: "/icon.svg", requireInteraction: true, renotify: true, vibrate: [300, 120, 300], data: { url },
+  const options: NotificationOptions & { vibrate?: number[]; renotify?: boolean; actions?: { action: string; title: string }[] } = {
+    body, tag, icon: "/icon.svg", badge: "/icon.svg", requireInteraction: true, renotify: true, vibrate: [300, 120, 300],
+    data: { url, ...block },
+    ...(block ? { actions: [{ action: "done", title: "Mark done" }, { action: "snooze", title: "Snooze 15m" }] } : {}),
   };
   try {
     const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
     if (reg) return void (await reg.showNotification(title, options));
     new Notification(title, options);
   } catch { /* some mobile browsers only allow service worker notifications */ }
+}
+
+/** Browsers refuse vibration before the first tap, and log a warning; skip it until then. */
+function vibrate(pattern: number | number[]) {
+  const nav = navigator as Navigator & { userActivation?: { hasBeenActive: boolean } };
+  if ("vibrate" in nav && nav.userActivation?.hasBeenActive !== false) nav.vibrate(pattern);
 }
 
 let ctx: AudioContext | null = null;
@@ -58,7 +66,7 @@ export function startRinging(gentle = false) {
     const t = ctx.currentTime;
     beep(t, 880); beep(t + 0.32, 1175);
     if (!gentle) beep(t + 0.64, 880);
-    if ("vibrate" in navigator) navigator.vibrate?.([250, 100, 250]);
+    vibrate([250, 100, 250]);
   };
   ring();
   timer = setInterval(ring, 1600);
@@ -67,5 +75,5 @@ export function startRinging(gentle = false) {
 export function stopRinging() {
   if (timer) clearInterval(timer);
   timer = null;
-  if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(0);
+  if (timer === null && typeof navigator !== "undefined") vibrate(0);
 }

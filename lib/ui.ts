@@ -1,18 +1,22 @@
 "use client";
 import { create } from "zustand";
 
-export type SheetKind = "checkin" | "session" | "pain" | "note" | "profile" | "alarm" | null;
+export type SheetKind = "checkin" | "session" | "pain" | "note" | "profile" | "block" | "goal" | null;
 
-export interface Ringing { kind: "alarm" | "todo"; id: string; title: string; time: string }
+export interface Ringing { kind: "block" | "todo"; id: string; title: string; time: string; date?: string; category?: string }
+
+interface OpenOpts { painPart?: string | null; blockId?: string | null; blockStart?: string | null; goalId?: string | null }
 
 interface UI {
   sheet: SheetKind;
   painPart: string | null; // pre-selected body region for the pain sheet
-  alarmId: string | null; // alarm being edited (null = new)
+  blockId: string | null; // block being edited (null = new)
+  blockStart: string | null; // start time for a new block, from tapping the timeline
+  goalId: string | null; // goal being edited (null = new)
   coachOpen: boolean;
   toast: { id: number; text: string } | null;
   ringing: Ringing[];
-  open: (s: Exclude<SheetKind, null>, opts?: { painPart?: string | null; alarmId?: string | null }) => void;
+  open: (s: Exclude<SheetKind, null>, opts?: OpenOpts) => void;
   close: () => void;
   setCoach: (v: boolean) => void;
   notify: (text: string) => void;
@@ -23,11 +27,13 @@ interface UI {
 export const useUI = create<UI>((set) => ({
   sheet: null,
   painPart: null,
-  alarmId: null,
+  blockId: null,
+  blockStart: null,
+  goalId: null,
   coachOpen: false,
   toast: null,
   ringing: [],
-  open: (sheet, opts) => set({ sheet, painPart: opts?.painPart ?? null, alarmId: opts?.alarmId ?? null }),
+  open: (sheet, o) => set({ sheet, painPart: o?.painPart ?? null, blockId: o?.blockId ?? null, blockStart: o?.blockStart ?? null, goalId: o?.goalId ?? null }),
   close: () => set({ sheet: null }),
   setCoach: (coachOpen) => set({ coachOpen }),
   notify: (text) => {

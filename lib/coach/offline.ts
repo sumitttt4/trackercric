@@ -8,7 +8,10 @@ import { uid } from "../dates";
 import type { PhysioBrief, Snapshot } from "../insights";
 import { BODY_PARTS, bodyPartLabel } from "../science";
 import { fmtTime, parseClock } from "../time";
+import type { goalSummary } from "../goals";
 import { executeCoachTool, findHabit } from "./execute";
+
+type GoalSummary = ReturnType<typeof goalSummary>;
 
 export type CoachPart =
   | { type: "text"; text: string }
@@ -87,13 +90,19 @@ export function offlineReply(message: string): CoachPart[] {
 
   // "Remind me to ice my hamstring at 8pm" / "set an alarm for 6:30am every day"
   const clock = parseClock(t);
-  if (clock && /\b(alarm|wake me)\b/.test(t)) {
+  if (clock && /\b(alarm|wake me|wind[- ]?down|every ?day|daily|weekdays?)\b/.test(t) && !/remind me/.test(t)) {
     const daily = /every ?day|daily/.test(t);
     const weekdays = /weekdays?/.test(t);
-    const label = /wake/.test(t) ? "Wake up" : (message.match(/alarm (?:for|to) ([a-z ]+?)(?: at| for|$)/i)?.[1]?.trim() || "Alarm");
-    const p = call("setAlarm", { label: label.charAt(0).toUpperCase() + label.slice(1), time: clock, days: daily ? [0, 1, 2, 3, 4, 5, 6] : weekdays ? [1, 2, 3, 4, 5] : [] });
+    const wake = /wake/.test(t);
+    const wind = /wind[- ]?down|lights out|bed/.test(t);
+    const named = message.match(/(?:alarm|reminder) (?:for|to) ([a-z ]+?)(?: at| every| on| for|$)/i)?.[1]?.trim()
+      ?? message.match(/(?:a |an )?(?:[\d.:]+\s*(?:am|pm)?\s+)?([a-z]+) (?:alarm|reminder)/i)?.[1]?.trim();
+    const title = wake ? "Wake up and check in" : wind ? "Wind-down: screens off" : named ? named.charAt(0).toUpperCase() + named.slice(1) : "Alarm";
+    const category = wake ? "wake" : wind ? "sleep" : /mobility|stretch|prehab|rehab/.test(t) ? "recovery" : /water|hydrat/.test(t) ? "hydration"
+      : /eat|meal|fuel|protein|breakfast|lunch|dinner/.test(t) ? "fuel" : /nets|train|gym|session|practice/.test(t) ? "training" : "other";
+    const p = call("createDayBlockAndAlarm", { title, category, start_time: clock, duration_minutes: wind ? 45 : 30, ...(daily ? {} : weekdays ? { repeat_days: [1, 2, 3, 4, 5] } : {}) });
     parts.push(p);
-    said.push(`Alarm set for ${fmtTime(clock)}${daily ? " every day" : weekdays ? " on weekdays" : ""}. It rings while Cadence is open or installed.`);
+    said.push(`${title} is on your day at ${fmtTime(clock)}${weekdays ? " on weekdays" : " every day"}, with an alarm. Edit it in Plan.`);
     parts.push({ type: "text", text: said.join("\n\n") });
     return parts;
   }
@@ -136,6 +145,18 @@ export function offlineReply(message: string): CoachPart[] {
       const o = p.type !== "text" ? (p.output as { current_streak: number; completed: boolean }) : null;
       said.push(o?.completed ? `Ticked off "${h.title}", ${o.current_streak} days running.` : `Unticked "${h.title}".`);
     }
+  }
+
+  if (/\bgoals?\b|north star|on track/.test(t) && !session && !pain) {
+    const p = call("getGoalProgressSummary", {});
+    parts.push(p);
+    const o = p.type !== "text" ? (p.output as GoalSummary) : null;
+    if (o?.goals.length) {
+      said.push(o.goals.map((g) => `${g.title}: ${g.progress_pct}% there${g.days_left !== null && g.days_left >= 0 ? `, ${g.days_left} days left` : ""}.`).join(" ")
+        + ` Your daily habits are at ${o.weekly_habit_consistency_pct}% this week.`);
+    } else said.push("You have no active goals yet. Set one in Plan, Goals.");
+    parts.push({ type: "text", text: said.join("\n\n") });
+    return parts;
   }
 
   if (/physio|handoff|hand-off|report for/.test(t)) {

@@ -1,14 +1,16 @@
 "use client";
 import { motion } from "framer-motion";
-import { Activity, AlarmClock, Check, FileText, HeartPulse, ListTodo, Loader2, Search } from "@/components/ui/icons";
+import { Activity, AlarmClock, CalendarClock, Check, FileText, HeartPulse, ListTodo, Loader2, Search, Target } from "@/components/ui/icons";
 import Link from "next/link";
 import { PhysioBanner } from "@/components/physio-banner";
 import { ZONE_TONE, ZonePill, severityTone } from "@/components/ui/zone";
 import { SPRING, cn } from "@/lib/cn";
 import type { PhysioBrief, Snapshot } from "@/lib/insights";
 import { bodyPartLabel } from "@/lib/science";
-import { fmtTime, repeatLabel } from "@/lib/time";
-import type { Zone } from "@/lib/types";
+import { daysLeftLabel, fmtValue } from "@/lib/goals";
+import { CATEGORY } from "@/lib/schedule";
+import { fmtTime } from "@/lib/time";
+import type { BlockCategory, Zone } from "@/lib/types";
 
 const PENDING: Record<string, string> = {
   getAthleteSnapshot: "Reading your history",
@@ -17,7 +19,10 @@ const PENDING: Record<string, string> = {
   toggleHabit: "Updating habit",
   generatePhysioBrief: "Compiling physio brief",
   addTodo: "Adding to-do",
-  setAlarm: "Setting alarm",
+  createDayBlockAndAlarm: "Adding to your day",
+  setOrUpdateGoal: "Updating goal",
+  rescheduleTodayForReadiness: "Rebalancing today",
+  getGoalProgressSummary: "Checking your goals",
 };
 
 function Frame({ icon: Icon, title, children, tone = "accent" }: { icon: typeof Check; title: string; children?: React.ReactNode; tone?: "accent" | "ink" }) {
@@ -120,18 +125,67 @@ export function ToolCard({ name, state, input, output, errorText }: {
         </Frame>
       );
     }
-    case "setAlarm": {
-      const o = output as { saved: boolean; label?: string; time?: string; days?: number[]; error?: string };
-      if (!o.saved) return <Frame icon={AlarmClock} title="Alarm not set" tone="ink"><p className="text-[13px] text-ink-2">{o.error}</p></Frame>;
+    case "createDayBlockAndAlarm": {
+      const o = output as { saved: boolean; title?: string; category?: BlockCategory; start_time?: string; duration_minutes?: number; repeat?: string; alarm?: boolean; linked_habit?: string | null; error?: string };
+      if (!o.saved) return <Frame icon={AlarmClock} title="Block not added" tone="ink"><p className="text-[13px] text-ink-2">{o.error}</p></Frame>;
+      const c = CATEGORY[o.category ?? "other"];
       return (
-        <Frame icon={AlarmClock} title="Alarm set">
+        <Frame icon={AlarmClock} title={o.alarm ? "On your day, alarm set" : "On your day"}>
           <div className="flex items-end justify-between gap-3">
-            <div>
-              <div className="num display text-[30px] leading-none">{fmtTime(o.time!)}</div>
-              <div className="mt-1 text-[13px] text-ink-2">{o.label}, {repeatLabel(o.days ?? [])}</div>
+            <div className="min-w-0">
+              <div className="num display text-[30px] leading-none">{fmtTime(o.start_time!)}</div>
+              <div className="mt-1 flex items-center gap-1.5 truncate text-[13px] text-ink-2"><span className="size-2 shrink-0 rounded-full" style={{ background: c.hex }} />{o.title}, {o.repeat?.toLowerCase()}{o.linked_habit ? `, ticks "${o.linked_habit}"` : ""}</div>
             </div>
-            <Link href="/plan" className="text-[13px] text-ink-2 hover:text-ink">Edit in Plan</Link>
+            <Link href="/plan" className="shrink-0 text-[13px] text-ink-2 hover:text-ink">Edit in Plan</Link>
           </div>
+        </Frame>
+      );
+    }
+    case "setOrUpdateGoal": {
+      const o = output as { saved: boolean; created: boolean; title: string; goal_type: string; current: number | null; target: number | null; unit: string; progress_pct: number; days_left: number | null; north_star: boolean };
+      return (
+        <Frame icon={Target} title={o.created ? "Goal set" : "Goal updated"}>
+          <div className="flex items-baseline justify-between gap-3">
+            <div className="min-w-0 truncate text-[15px] font-medium">{o.title}</div>
+            <span className="num text-[13px] text-ink-2">{o.goal_type === "event" ? daysLeftLabel(o.days_left) : `${fmtValue(o.current, o.unit)} of ${fmtValue(o.target, o.unit)}`}</span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-figure"><div className="h-full rounded-full bg-accent" style={{ width: `${o.progress_pct}%` }} /></div>
+          <Link href="/goals" className="mt-2 inline-block text-[12px] text-ink-2 hover:text-ink">{o.progress_pct}% there · Open goals</Link>
+        </Frame>
+      );
+    }
+    case "rescheduleTodayForReadiness": {
+      const o = output as { saved: boolean; reason?: string; error?: string; changes?: Array<{ block_id: string; from: string; title: string; start: string; category: BlockCategory; skipped: boolean }> };
+      if (!o.saved) return <Frame icon={CalendarClock} title="Day not changed" tone="ink"><p className="text-[13px] text-ink-2">{o.error}</p></Frame>;
+      return (
+        <Frame icon={CalendarClock} title="Today rebalanced">
+          {o.reason && <p className="mb-2 text-[12px] text-ink-2">{o.reason}</p>}
+          <ul className="space-y-1.5">
+            {o.changes!.map((c) => (
+              <li key={c.block_id} className="flex items-center gap-2 text-[13px]">
+                <span className="size-2 shrink-0 rounded-full" style={{ background: CATEGORY[c.category].hex }} />
+                <span className="num w-16 shrink-0 text-ink-2">{fmtTime(c.start)}</span>
+                <span className={cn("min-w-0 truncate", c.skipped && "text-ink-3 line-through")}>{c.skipped ? c.from : c.title}</span>
+              </li>
+            ))}
+          </ul>
+          <Link href="/plan" className="mt-2 inline-block text-[12px] text-ink-2 hover:text-ink">See the timeline</Link>
+        </Frame>
+      );
+    }
+    case "getGoalProgressSummary": {
+      const o = output as { weekly_habit_consistency_pct: number; goals: Array<{ title: string; progress_pct: number; days_left: number | null }> };
+      return (
+        <Frame icon={Target} title={`Read ${o.goals.length} goal${o.goals.length === 1 ? "" : "s"}`} tone="ink">
+          <ul className="space-y-2">
+            {o.goals.map((g) => (
+              <li key={g.title}>
+                <div className="flex items-baseline justify-between gap-3 text-[13px]"><span className="truncate font-medium">{g.title}</span><span className="num text-ink-2">{g.progress_pct}%</span></div>
+                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-figure"><div className="h-full rounded-full bg-accent" style={{ width: `${g.progress_pct}%` }} /></div>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[12px] text-ink-2">Habits this week: <span className="num">{o.weekly_habit_consistency_pct}%</span></p>
         </Frame>
       );
     }

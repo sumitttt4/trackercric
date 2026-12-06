@@ -2,7 +2,7 @@
 import { addDays, uid } from "./dates";
 import { hooperTotal, sessionLoad } from "./science";
 import type {
-  Alarm, DailyCheckin, Habit, HabitLog, ISODate, LifeNote, PainLog, Profile, Todo, TrainingSession,
+  DailyCheckin, DayBlock, DayBlockLog, Goal, GoalMilestone, Habit, HabitLog, ISODate, LifeNote, PainLog, Profile, Todo, TrainingSession,
 } from "./types";
 
 export interface Dataset {
@@ -13,7 +13,10 @@ export interface Dataset {
   sessions: TrainingSession[];
   pain: PainLog[];
   notes: LifeNote[];
-  alarms: Alarm[];
+  blocks: DayBlock[];
+  blockLogs: DayBlockLog[];
+  goals: Goal[];
+  milestones: GoalMilestone[];
   todos: Todo[];
 }
 
@@ -69,6 +72,9 @@ export function buildSeed(userId: string, end: ISODate, days = 45): Dataset {
     primary_sport: "Cricket, fast bowler",
     affirmation_text: "I am the bowler who finishes the spell as fast as I started it.",
     affirmation_image_url: null,
+    wake_time: "06:00",
+    sleep_target_hours: 8,
+    timezone: null,
     created_at: now,
   };
 
@@ -152,16 +158,6 @@ export function buildSeed(userId: string, end: ISODate, days = 45): Dataset {
     tags: tags as string[], created_at: addDays(end, d as number) + "T21:00:00.000Z",
   }));
 
-  const alarms: Alarm[] = ([
-    ["Wake up", "06:30", [1, 2, 3, 4, 5, 6], "wake"],
-    ["Hamstring prehab", "07:15", [1, 2, 3, 4, 5, 6, 0], "recovery"],
-    ["Drink water", "11:00", [0, 1, 2, 3, 4, 5, 6], "hydration"],
-    ["Leave for nets", "16:30", [2, 5], "training"],
-    ["Lights out", "22:15", [0, 1, 2, 3, 4, 5, 6], "sleep"],
-  ] as const).map(([label, time, days, kind]) => ({
-    id: uid(), user_id: userId, label, time, days: [...days], kind, enabled: true, last_fired: null, snooze_until: null, created_at: now,
-  }));
-
   const todos: Todo[] = ([
     ["Book a physio check for the hamstring", "10:00", true, false],
     ["Pack kit bag for Tuesday nets", null, false, false],
@@ -171,5 +167,47 @@ export function buildSeed(userId: string, end: ISODate, days = 45): Dataset {
     id: uid(), user_id: userId, title, date: end, due_time, remind, done, notified: false, created_at: now,
   }));
 
-  return { profile, checkins, habits, habitLogs, sessions, pain, notes, alarms, todos };
+  return { profile, checkins, habits, habitLogs, sessions, pain, notes, todos, ...seedSchedule(userId, habits, end) };
+}
+
+/** A full athlete day plus three goals. Also used to upgrade older saved data that has no schedule. */
+export function seedSchedule(userId: string, habits: Habit[], end: ISODate) {
+  const now = new Date().toISOString();
+  const habit = (needle: string) => habits.find((h) => h.title.toLowerCase().includes(needle))?.id ?? null;
+  const water = habit("water");
+  const mobility = habit("mobility");
+
+  const goals: Goal[] = [
+    { title: "Bowl at 135 km/h in matches", goal_type: "performance" as const, metric_label: "km/h", start_value: 128, current_value: 131, target_value: 135, target_date: addDays(end, 84), linked_habit_id: null, is_north_star: false },
+    { title: "Hit 90% hydration for 30 days", goal_type: "process" as const, metric_label: "%", start_value: null, current_value: null, target_value: 90, target_date: addDays(end, 30), linked_habit_id: water, is_north_star: false },
+    { title: "District T20 final", goal_type: "event" as const, metric_label: null, start_value: null, current_value: null, target_value: null, target_date: addDays(end, 42), linked_habit_id: null, is_north_star: true },
+  ].map((g) => ({ ...g, id: uid(), user_id: userId, status: "active" as const, created_at: now }));
+
+  const [speed, , final] = goals;
+  const milestones: GoalMilestone[] = [
+    [final.id, "Hamstring back to 0/10", 7, false],
+    [final.id, "Two full-intensity spells in nets", 14, false],
+    [final.id, "Practice match: 4 overs at match pace", 28, false],
+    [final.id, "Taper week: load down 30%", 35, false],
+    [speed.id, "Video run-up and front-foot landing", -6, true],
+    [speed.id, "Speed-gun session at nets", 21, false],
+  ].map(([goal_id, title, d, done]) => ({ id: uid(), goal_id: goal_id as string, title: title as string, due_date: addDays(end, d as number), completed: done as boolean }));
+
+  const blocks: DayBlock[] = ([
+    ["Wake up and check in", "wake", "06:00", 15, [1, 2, 3, 4, 5, 6, 7], true, false, null, null],
+    ["Mobility and hamstring prehab", "recovery", "06:30", 20, [1, 2, 3, 4, 5, 6, 7], true, true, mobility, null],
+    ["Breakfast: protein and carbs", "fuel", "08:00", 30, [1, 2, 3, 4, 5, 6, 7], true, false, null, null],
+    ["Hydration check", "hydration", "11:00", 5, [1, 2, 3, 4, 5, 6, 7], true, true, water, goals[1].id],
+    ["Pre-session fuel", "fuel", "16:00", 20, [1, 2, 4, 5, 6], true, false, null, null],
+    ["Nets and conditioning", "training", "17:00", 105, [1, 2, 4, 5, 6], true, false, null, speed.id],
+    ["Hydration check", "hydration", "16:00", 5, [3, 7], true, true, water, goals[1].id],
+    ["Recovery walk and foam roll", "recovery", "17:30", 40, [3, 7], false, false, null, null],
+    ["Visualisation", "mindset", "20:30", 10, [1, 2, 3, 4, 5, 6, 7], false, false, null, null],
+    ["Wind-down: screens off", "sleep", "21:30", 30, [1, 2, 3, 4, 5, 6, 7], true, false, null, null],
+  ] as const).map(([title, category, start_time, duration_minutes, repeat_days, alarm_enabled, only_if_incomplete, linked_habit_id, linked_goal_id]) => ({
+    id: uid(), user_id: userId, title, category, start_time, duration_minutes, repeat_days: [...repeat_days],
+    alarm_enabled, push_enabled: alarm_enabled, only_if_incomplete, linked_habit_id, linked_goal_id, created_at: now,
+  }));
+
+  return { blocks, blockLogs: [] as DayBlockLog[], goals, milestones };
 }
