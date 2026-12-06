@@ -6,6 +6,8 @@ const config: CapacitorConfig = {
   appName: "Cadence",
   webDir: "out-android",
   android: { backgroundColor: "#F9F8F6" },
+  // The generated Gradle project always includes the Cordova module; this makes `cap sync` set it up.
+  forceCordovaInclusion: true,
 };
 
 export default config;

@@ -43,16 +43,6 @@ trap - EXIT
 echo "› Capacitor sync"
 [ -d android ] || npx cap add android
 npx cap sync android
-# Capacitor 9.1 only writes this when a Cordova plugin is installed, but the Gradle project always reads it.
-CDV=android/capacitor-cordova-android-plugins/cordova.variables.gradle
-[ -f "$CDV" ] || cat > "$CDV" <<'GRADLE'
-// Written by scripts/build-android.sh (no Cordova plugins in use).
-ext {
-  cdvMinSdkVersion = rootProject.hasProperty('minSdkVersion') ? rootProject.ext.minSdkVersion : 24
-  cdvPluginPostBuildExtras = []
-  cordovaConfig = [:]
-}
-GRADLE
 
 echo "› Gradle"
 cd android
