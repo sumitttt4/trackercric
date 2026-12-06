@@ -71,7 +71,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </aside>
 
-        <main className="mx-auto w-full max-w-[1120px] px-4 pb-32 pt-5 sm:px-6 md:px-10 md:pb-16 md:pt-10">
+        <main className="mx-auto w-full max-w-[1120px] px-4 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-[calc(1.25rem+env(safe-area-inset-top))] sm:px-6 md:px-10 md:pb-16 md:pt-10">
           {hydrated ? children : <Skeleton />}
         </main>
 
@@ -139,7 +139,7 @@ function StorageNote() {
 function Toast() {
   const toast = useUI((s) => s.toast);
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-4 z-[70] flex justify-center px-4">
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[calc(1rem+env(safe-area-inset-top))] z-[70] flex justify-center px-4">
       <AnimatePresence>
         {toast && (
           <motion.div key={toast.id} initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -20, opacity: 0 }} transition={SPRING}

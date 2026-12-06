@@ -1,8 +1,6 @@
 "use client";
 import { Mascot } from "@/components/mascot";
-import Link from "next/link";
 import { AdaptDay } from "@/components/plan/adapt-day";
-import { TodoList } from "@/components/plan/todo-list";
 import { ThemeButton } from "@/components/theme-toggle";
 import { HabitStack } from "@/components/today/habit-stack";
 import { NorthStar } from "@/components/today/north-star";
@@ -10,7 +8,7 @@ import { MorningBrief } from "@/components/today/morning-brief";
 import { QuickActions } from "@/components/today/quick-actions";
 import { ReadinessCard, useReadiness } from "@/components/today/readiness-card";
 import { UpNext } from "@/components/today/up-next";
-import { ZONE_TONE, ZonePill } from "@/components/ui/zone";
+import { ZONE_TONE } from "@/components/ui/zone";
 import { fmtLong, today } from "@/lib/dates";
 import { ZONE_COPY } from "@/lib/science";
 import { useStore } from "@/lib/store";
@@ -41,51 +39,31 @@ export default function TodayPage() {
             </button>
           </div>
         </div>
-        <div className="mt-1 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="display text-[44px] leading-[1.02] sm:text-[60px]">
+        <div className="mt-2 flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="display text-[34px] leading-[1.05] sm:text-[56px]">
               {greeting()}, {first}.
             </h1>
-            <p className="mt-2 text-[17px] text-ink-2">
-              <span style={{ color: ZONE_TONE[r.zone].hex }} className="font-medium">{ZONE_COPY[r.zone].label}.</span>{" "}
+            <button onClick={() => open("checkin")} className="mt-2 text-left text-[15px] text-ink-2 sm:text-[17px]">
+              <span style={{ color: ZONE_TONE[r.zone].hex }} className="font-semibold">{ZONE_COPY[r.zone].label}.</span>{" "}
               {ZONE_COPY[r.zone].verdict}
-            </p>
-            <div className="mt-3"><NorthStar /></div>
-          </div>
-          <div className="flex flex-row-reverse items-end justify-end gap-2 self-start sm:flex-row sm:self-auto">
-            <Mascot pose={r.zone === "green" ? "wave" : r.zone === "amber" ? "stretch" : "rest"} size={80} />
-            <button onClick={() => open("checkin")} aria-label="Open morning check-in">
-              <ZonePill zone={r.zone} className="h-9 px-4 text-sm" />
             </button>
           </div>
+          <Mascot pose={r.zone === "green" ? "wave" : r.zone === "amber" ? "stretch" : "rest"} size={64} className="hidden shrink-0 sm:block" />
         </div>
+        <div className="mt-3"><NorthStar /></div>
       </header>
 
       <AdaptDay compact />
 
-      {/* Phones: the two things you act on first, before the longer lists. */}
-      <div className="space-y-5 lg:hidden">
-        <QuickActions />
-        <UpNext />
-      </div>
-
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-5">
-          <MorningBrief />
-          <section className="panel p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-[15px] font-semibold">To-dos</h2>
-              <Link href="/plan" className="text-[13px] text-ink-2 hover:text-ink">Plan tomorrow</Link>
-            </div>
-            <TodoList date={t} />
-          </section>
+          <QuickActions />
+          <UpNext />
           <HabitStack />
         </div>
         <div className="min-w-0 space-y-5">
-          <div className="hidden space-y-5 lg:block">
-            <QuickActions />
-            <UpNext />
-          </div>
+          <MorningBrief />
           <ReadinessCard />
         </div>
       </div>

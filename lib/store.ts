@@ -29,7 +29,8 @@ interface State extends Dataset {
   logPain: (p: PainInput) => PainLog;
   setPainStatus: (bodyPart: string, status: PainLog["status"]) => PainLog | null;
   toggleHabit: (habitId: string, date: ISODate, completed?: boolean) => boolean;
-  addHabit: (h: Pick<Habit, "title" | "cadence" | "category">) => Habit;
+  addHabit: (h: Pick<Habit, "title" | "cadence" | "category"> & { target_per_month?: number }) => Habit;
+  updateHabit: (id: string, patch: Partial<Pick<Habit, "title" | "category" | "target_per_month">>) => void;
   archiveHabit: (id: string) => void;
   addNote: (content: string, tags?: string[], date?: ISODate) => LifeNote;
   addTodo: (t: Pick<Todo, "title"> & Partial<Pick<Todo, "date" | "due_time" | "remind">>) => Todo;
@@ -160,11 +161,17 @@ export const useStore = create<State>()(
       addHabit(h) {
         const row: Habit = {
           id: uid(), user_id: get().profile.id, title: h.title, cadence: h.cadence, category: h.category,
-          target_per_month: h.cadence === "daily" ? 30 : h.cadence === "weekly" ? 4 : 1, archived: false, created_at: stamp(),
+          target_per_month: h.target_per_month ?? (h.cadence === "daily" ? 30 : h.cadence === "weekly" ? 4 : 1), archived: false, created_at: stamp(),
         };
         set({ habits: [...get().habits, row] });
         void remoteUpsert("habits", row);
         return row;
+      },
+
+      updateHabit(id, patch) {
+        const habits = get().habits.map((h) => (h.id === id ? { ...h, ...patch } : h));
+        set({ habits });
+        void remoteUpsert("habits", habits.find((h) => h.id === id)!);
       },
 
       archiveHabit(id) {

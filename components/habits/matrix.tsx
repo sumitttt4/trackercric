@@ -111,25 +111,29 @@ export function PeriodMatrix({ habits, periods }: { habits: Habit[]; periods: Ar
   const t = today();
   if (!habits.length) return <p className="rounded-[20px] border border-dashed border-line px-5 py-8 text-center text-sm text-ink-2">No habits on this cadence yet. Add one below.</p>;
   return (
-    <div className="overflow-x-auto scrollbar-none rounded-[20px] border border-line bg-card">
-      <div className="grid min-w-max" style={{ gridTemplateColumns: `minmax(180px,1fr) repeat(${periods.length}, 84px)` }}>
-        <div className="px-4 pb-2 pt-4 text-[13px] text-ink-2">Habit</div>
-        {periods.map((p) => <div key={p.label} className="pb-2 pt-4 text-center text-[13px] font-medium">{p.label}</div>)}
+    <div className="rounded-[20px] border border-line bg-card [--col:38px] sm:[--col:64px]">
+      <div className="grid" style={{ gridTemplateColumns: `minmax(0,1fr) repeat(${periods.length}, var(--col))` }}>
+        <div className="py-3 pl-3.5 text-[12px] text-ink-2 sm:pl-4">Habit</div>
+        {periods.map((p, i) => (
+          <div key={p.label} className="py-3 text-center text-[12px] text-ink-2">
+            <span className="sm:hidden">{p.label.startsWith("Week") ? `W${i + 1}` : p.label}</span><span className="hidden sm:inline">{p.label}</span>
+          </div>
+        ))}
         {habits.map((h) => (
           <Fragment key={h.id}>
-            <div className="truncate border-t border-line px-4 py-3 text-[14px]">{h.title}</div>
+            <div className="flex items-center border-t border-line py-2.5 pl-3.5 pr-2 text-[13px] leading-snug sm:pl-4 sm:text-[14px]"><span className="line-clamp-2">{h.title}</span></div>
             {periods.map((p) => {
-              const hit = logs.find((l) => l.habit_id === h.id && p.dates.includes(l.date));
+              const hit = logs.find((l) => l.habit_id === h.id && l.completed && p.dates.includes(l.date));
               const started = p.dates[0] <= t;
               const target = p.dates.includes(t) ? t : p.dates.filter((d) => d <= t).at(-1) ?? p.dates[0];
               return (
                 <div key={p.label} className="grid place-items-center border-t border-line py-2">
                   <motion.button whileTap={{ scale: 0.85 }} transition={SPRING} disabled={!started}
                     onClick={() => (hit ? toggle(h.id, hit.date, false) : toggle(h.id, target, true))}
-                    aria-pressed={!!hit} aria-label={`${h.title}, ${p.label}`}
-                    className={cn("h-8 w-14 rounded-[8px] text-[11px] transition-colors",
-                      hit ? "bg-accent text-white" : started ? "bg-card-warm text-ink-3 hover:bg-line" : "border border-dashed border-line text-ink-3")}>
-                    {hit ? "Done" : started ? "" : "–"}
+                    aria-pressed={!!hit} aria-label={`${h.title}, ${p.label}: ${hit ? "done" : "not done"}`}
+                    className={cn("grid size-[30px] place-items-center rounded-[8px] transition-colors sm:size-8",
+                      hit ? "bg-accent text-white" : started ? "border border-line bg-canvas hover:border-line-strong" : "border border-dashed border-line")}>
+                    {hit && <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                   </motion.button>
                 </div>
               );

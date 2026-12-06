@@ -27,7 +27,7 @@ export function QuickActions() {
 function Tile({ icon: Icon, title, meta, onClick, primary }: { icon: typeof Activity; title: string; meta: string; onClick: () => void; primary?: boolean }) {
   return (
     <motion.button onClick={onClick} whileTap={{ scale: 0.97 }} transition={SPRING}
-      className={cn("flex min-h-[112px] flex-col justify-between rounded-[16px] border p-3.5 text-left transition-colors sm:p-4",
+      className={cn("flex min-h-[96px] flex-col justify-between rounded-[16px] border p-3.5 text-left transition-colors sm:p-4",
         primary ? "border-accent bg-accent text-white" : "border-line bg-card hover:border-line-strong")}>
       <Icon className={cn("size-5", primary ? "text-white" : "text-ink")} strokeWidth={1.8} />
       <span>

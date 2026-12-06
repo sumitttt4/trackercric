@@ -42,7 +42,7 @@ export function Sheet({ open, onClose, title, description, children, wide }: {
           <motion.div
             ref={panel}
             className={cn(
-              "relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] border border-line bg-canvas shadow-[0_-12px_40px_-12px_rgba(20,20,19,0.18)]",
+              "relative flex max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+0.75rem))] w-full flex-col overflow-hidden rounded-t-[28px] border border-line bg-canvas shadow-[0_-12px_40px_-12px_rgba(20,20,19,0.18)]",
               "md:m-3 md:max-h-none md:rounded-[24px] md:shadow-[0_24px_60px_-20px_rgba(20,20,19,0.25)]",
               wide ? "md:w-[560px]" : "md:w-[440px]",
             )}
@@ -60,7 +60,7 @@ export function Sheet({ open, onClose, title, description, children, wide }: {
             <div className="shrink-0 touch-none pt-2.5 md:hidden" onPointerDown={(e) => controls.start(e)}>
               <div className="mx-auto h-1 w-10 rounded-full bg-line-strong" />
             </div>
-            <header onPointerDown={(e) => { if (!(e.target as HTMLElement).closest("button")) controls.start(e); }} className="flex shrink-0 items-start justify-between gap-4 px-6 pb-3 pt-4 md:pt-6">
+            <header onPointerDown={(e) => { if (!(e.target as HTMLElement).closest("button")) controls.start(e); }} className="flex shrink-0 items-start justify-between gap-4 px-5 pb-3 pt-4 sm:px-6 md:pt-6">
               <div>
                 <h2 id={id} className="display text-[28px] leading-tight">{title}</h2>
                 {description && <p className="mt-1 text-sm text-ink-2">{description}</p>}
@@ -69,7 +69,7 @@ export function Sheet({ open, onClose, title, description, children, wide }: {
                 <X className="size-5" />
               </button>
             </header>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
               {children}
             </div>
           </motion.div>
