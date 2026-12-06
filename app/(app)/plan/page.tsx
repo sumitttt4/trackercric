@@ -24,15 +24,15 @@ export default function PlanPage() {
 
       <NotifyBanner />
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <section className="panel p-5">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <section className="panel min-w-0 p-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="text-[17px] font-bold">To-dos</h2>
             <Segmented id="todo-day" value={day} onChange={setDay} options={[{ value: "today", label: "Today" }, { value: "tomorrow", label: "Tomorrow" }]} />
           </div>
           <TodoList key={date} date={date} />
         </section>
-        <section className="panel p-5">
+        <section className="panel min-w-0 p-5">
           <h2 className="mb-1 text-[17px] font-bold">Alarms</h2>
           <AlarmList />
         </section>

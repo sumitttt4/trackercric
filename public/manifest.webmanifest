@@ -2,7 +2,7 @@
   "name": "Cadence",
   "short_name": "Cadence",
   "description": "Your athlete day: readiness, training, habits, alarms and to-dos.",
-  "start_url": "/",
+  "start_url": "/today",
   "display": "standalone",
   "background_color": "#F9F8F6",
   "theme_color": "#F9F8F6",

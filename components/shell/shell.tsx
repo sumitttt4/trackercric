@@ -16,7 +16,7 @@ import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 
 const NAV: Array<{ href: string; label: string; icon: typeof Sun; also?: string }> = [
-  { href: "/", label: "Today", icon: Sun },
+  { href: "/today", label: "Today", icon: Sun },
   { href: "/plan", label: "Plan", icon: CalendarClock, also: "/habits" },
   { href: "/training", label: "Training", icon: Activity },
   { href: "/body", label: "Body", icon: PersonStanding },
@@ -40,7 +40,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const hydrated = useHydrated();
   const setCoach = useUI((s) => s.setCoach);
-  const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href) || NAV.some((n) => n.href === href && n.also && path.startsWith(n.also)));
+  const isActive = (href: string) => (path.startsWith(href) || NAV.some((n) => n.href === href && n.also && path.startsWith(n.also)));
 
   return (
     <CoachProvider>
@@ -48,7 +48,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <div className="min-h-dvh md:pl-[232px]">
         {/* Desktop rail */}
         <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-[232px] flex-col border-r border-line bg-canvas px-4 py-6 md:flex">
-          <Link href="/" className="flex items-center gap-2.5 px-3">
+          <Link href="/today" className="flex items-center gap-2.5 px-3">
             <Wordmark />
           </Link>
           <nav className="mt-10 flex flex-col gap-0.5" aria-label="Main">

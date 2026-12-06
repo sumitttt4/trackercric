@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. It works straight away with no keys: you get 45 days of demo history for a club fast bowler, saved in your browser.
+Open http://localhost:3000 for the landing page, or http://localhost:3000/today for the app. It works straight away with no keys: you get 45 days of demo history for a club fast bowler, saved in your browser.
 
 ### Optional keys (`.env.local`, see `.env.example`)
 
@@ -18,6 +18,7 @@ Open http://localhost:3000. It works straight away with no keys: you get 45 days
 | `GOOGLE_GENERATIVE_AI_API_KEY` or `XAI_API_KEY` | Coach AI on Gemini (default `gemini-2.5-flash`) or Grok (`grok-4-1-fast-non-reasoning`) through Vercel AI SDK v7, plus a written morning brief. Override the model with `GEMINI_MODEL` / `XAI_MODEL`; `AI_PROVIDER=grok` prefers Grok when both are set. Without a key, the on-device coach still parses entries like "75 min football, felt like an 8, left hamstring tight" or "remind me to ice at 8pm" and logs them through the same tools. |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Sync to Supabase. Run the three files in `supabase/migrations/` in order and enable anonymous sign-ins. The first visit writes the demo history to the new account. |
 | `DODO_PAYMENTS_API_KEY`, `DODO_PRODUCT_ID`, `DODO_PAYMENTS_WEBHOOK_KEY` | Pro checkout. See Pricing below. |
+| `NEXT_PUBLIC_PLAY_STORE_URL` | The Google Play listing the landing page links to. Until it's set, the badge reads "Coming soon on Google Play" and the page points to the web app. |
 
 ## Pricing
 

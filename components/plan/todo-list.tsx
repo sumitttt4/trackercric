@@ -25,7 +25,7 @@ export function AddTodo({ date, compact }: { date: ISODate; compact?: boolean })
         className="h-9 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-3" />
       <label className="relative flex h-9 items-center gap-1 rounded-[10px] px-2 text-[13px] text-ink-2 hover:bg-ink/5">
         <Clock className="size-3.5" />
-        <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Time (optional)" className="num w-[74px] bg-transparent outline-none" />
+        <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Time (optional)" className="num w-[74px] min-w-0 bg-transparent outline-none" />
       </label>
       {time && (
         <button type="button" onClick={() => setRemind((r) => !r)} aria-pressed={remind} aria-label={remind ? "Reminder on" : "Reminder off"}
