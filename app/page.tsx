@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PlayBadge } from "@/components/landing/play-badge";
 import { Phone } from "@/components/landing/phone";
 import { Mascot, type Pose } from "@/components/mascot";
@@ -117,6 +118,11 @@ export default function Landing() {
         <footer className="flex flex-wrap items-center justify-between gap-4 pt-10 text-[13px] text-ink-3">
           <Wordmark />
           <p>Cadence tracks training and wellbeing. It doesn&apos;t diagnose. See a physio or doctor for injuries.</p>
+          <nav className="flex gap-5">
+            <Link href="/privacy/" className="hover:text-ink">Privacy</Link>
+            <Link href="/terms/" className="hover:text-ink">Terms</Link>
+            <Link href="/refunds/" className="hover:text-ink">Refunds</Link>
+          </nav>
         </footer>
       </section>
     </div>

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { TrackScene } from "@/components/mascot";
 import { Check, Loader2 } from "@/components/ui/icons";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -117,7 +118,7 @@ function Pricing() {
                   {busy && <Loader2 className="size-4 animate-spin" />}
                   {plan.tier === "trial" ? `Keep Pro for ₹${PRO_PRICE_INR} a month` : `Upgrade for ₹${PRO_PRICE_INR} a month`}
                 </button>
-                <p className="mt-2.5 text-center text-[12px] text-on-ink/55">Secure checkout by Dodo Payments. Cancel any time.</p>
+                <p className="mt-2.5 text-center text-[12px] text-on-ink/55">Secure checkout by Dodo Payments. Cancel any time. By subscribing you agree to the <Link href="/terms/" className="underline underline-offset-2">Terms</Link> and <Link href="/refunds/" className="underline underline-offset-2">Refund policy</Link>.</p>
               </>
             )}
             {error && <p role="alert" className="mt-3 rounded-[12px] bg-stop-soft px-3 py-2 text-[13px] text-stop">{error}</p>}

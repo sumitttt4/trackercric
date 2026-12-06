@@ -1,5 +1,7 @@
 "use client";
 import { PlanChip } from "@/components/billing/plan-chip";
+import Link from "next/link";
+import { deleteEverything } from "@/lib/account";
 import { PushSetting } from "@/components/plan/notify-banner";
 import { ThemeSwitch } from "@/components/theme-toggle";
 import { ImagePlus, RotateCcw, Trash2 } from "@/components/ui/icons";
@@ -28,6 +30,7 @@ export function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => 
   const notify = useUI((s) => s.notify);
   const file = useRef<HTMLInputElement>(null);
   const [f, setF] = useState(profile);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => { if (open) setF(profile); }, [open, profile]);
 
@@ -48,6 +51,23 @@ export function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => 
         className="mx-auto mt-4 flex items-center gap-2 py-2 text-sm text-ink-2 hover:text-ink">
         <RotateCcw className="size-3.5" /> Restore demo data
       </button>
+      <div className="mt-6 border-t border-line pt-5">
+        <button disabled={deleting} onClick={async () => {
+          if (!confirm("Delete all your Cadence data from this device and the cloud? This can't be undone.")) return;
+          setDeleting(true);
+          const r = await deleteEverything();
+          setDeleting(false);
+          if (!r.ok) return notify(r.error ?? "Couldn't delete your data");
+          window.location.replace("/today/");
+        }} className="w-full rounded-[12px] border border-stop/30 py-3 text-[14px] font-semibold text-stop hover:bg-stop-soft disabled:opacity-60">
+          {deleting ? "Deleting…" : "Delete my data"}
+        </button>
+        <nav className="mt-4 flex justify-center gap-5 text-[13px] text-ink-2">
+          <Link href="/privacy/" className="hover:text-ink">Privacy</Link>
+          <Link href="/terms/" className="hover:text-ink">Terms</Link>
+          <Link href="/refunds/" className="hover:text-ink">Refunds</Link>
+        </nav>
+      </div>
     </Sheet>
   );
 }
