@@ -1,0 +1,22 @@
+"use client";
+import { RotateCcw } from "lucide-react";
+import { CoachChat } from "@/components/coach/coach-chat";
+import { useCoach } from "@/components/coach/coach-provider";
+
+export default function CoachPage() {
+  const { messages, reset } = useCoach();
+  return (
+    <div className="mx-auto flex h-[calc(100dvh-170px)] max-w-[760px] flex-col md:h-[calc(100dvh-104px)]">
+      <header className="flex items-end justify-between gap-4 pb-4">
+        <div>
+          <h1 className="serif text-[44px] leading-none sm:text-[52px]">Coach</h1>
+          <p className="mt-2 text-[15px] text-ink-2">Talk or type after training. I&apos;ll log it and spot the patterns.</p>
+        </div>
+        {messages.length > 0 && (
+          <button onClick={reset} className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] text-ink-2 hover:text-ink"><RotateCcw className="size-3.5" />New chat</button>
+        )}
+      </header>
+      <CoachChat />
+    </div>
+  );
+}

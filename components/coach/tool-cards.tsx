@@ -1,0 +1,144 @@
+"use client";
+import { motion } from "framer-motion";
+import { Activity, Check, FileText, HeartPulse, Loader2, Search } from "lucide-react";
+import Link from "next/link";
+import { PhysioBanner } from "@/components/physio-banner";
+import { ZONE_TONE, ZonePill, severityTone } from "@/components/ui/zone";
+import { SPRING, cn } from "@/lib/cn";
+import type { PhysioBrief, Snapshot } from "@/lib/insights";
+import { bodyPartLabel } from "@/lib/science";
+import type { Zone } from "@/lib/types";
+
+const PENDING: Record<string, string> = {
+  getAthleteSnapshot: "Reading your history",
+  logTrainingSession: "Logging session",
+  logPainEntry: "Logging pain",
+  toggleHabit: "Updating habit",
+  generatePhysioBrief: "Compiling physio brief",
+};
+
+function Frame({ icon: Icon, title, children, tone = "accent" }: { icon: typeof Check; title: string; children?: React.ReactNode; tone?: "accent" | "ink" }) {
+  return (
+    <motion.div initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={SPRING}
+      className="max-w-md overflow-hidden rounded-[16px] border border-line bg-card">
+      <div className="flex items-center gap-2 border-b border-line bg-card-warm px-3.5 py-2 text-[12px] font-medium text-ink-2">
+        <span className={cn("grid size-5 place-items-center rounded-full", tone === "accent" ? "bg-accent text-white" : "bg-ink text-white")}>
+          <Icon className="size-3" strokeWidth={2.5} />
+        </span>
+        {title}
+      </div>
+      {children && <div className="px-3.5 py-3">{children}</div>}
+    </motion.div>
+  );
+}
+
+function Stat({ label, value, unit, color }: { label: string; value: React.ReactNode; unit?: string; color?: string }) {
+  return (
+    <div>
+      <div className="text-[11px] text-ink-2">{label}</div>
+      <div className="num mt-0.5 text-[20px] leading-none" style={{ color }}>{value}{unit && <span className="ml-0.5 text-[11px] text-ink-3">{unit}</span>}</div>
+    </div>
+  );
+}
+
+export function ToolCard({ name, state, input, output, errorText }: {
+  name: string; state: string; input?: Record<string, unknown>; output?: unknown; errorText?: string;
+}) {
+  if (state === "output-error") return <Frame icon={Activity} title={`${PENDING[name] ?? name} failed`} tone="ink"><p className="text-[13px] text-stop">{errorText}</p></Frame>;
+  if (state !== "output-available") {
+    return (
+      <div className="flex items-center gap-2 text-[13px] text-ink-2">
+        <Loader2 className="size-3.5 animate-spin" /> {PENDING[name] ?? name}
+      </div>
+    );
+  }
+
+  switch (name) {
+    case "logTrainingSession": {
+      const o = output as { session_type: string; duration_minutes: number; rpe: number; load_au: number; acwr_after: number | null; zone_after: Zone };
+      return (
+        <Frame icon={Check} title="Session logged">
+          <div className="text-[15px] font-medium">{o.session_type}</div>
+          <div className="mt-3 grid grid-cols-4 gap-3">
+            <Stat label="Minutes" value={o.duration_minutes} />
+            <Stat label="RPE" value={o.rpe} />
+            <Stat label="Load" value={o.load_au} unit="AU" color="var(--color-accent)" />
+            <Stat label="ACWR" value={o.acwr_after?.toFixed(2) ?? "n/a"} color={o.acwr_after && o.acwr_after > 1.3 ? ZONE_TONE[o.acwr_after > 1.5 ? "red" : "amber"].hex : undefined} />
+          </div>
+        </Frame>
+      );
+    }
+    case "logPainEntry": {
+      const o = output as { label: string; pain_type: string; severity: number; trigger_context: string | null; episode_days: number; physio_flag: string | null };
+      const tone = ZONE_TONE[severityTone(o.severity)];
+      return (
+        <div className="space-y-2">
+          <Frame icon={HeartPulse} title="Pain logged">
+            <div className="flex items-baseline justify-between">
+              <div className="text-[15px] font-medium">{o.label} <span className="font-normal text-ink-2">{o.pain_type}</span></div>
+              <div className="num text-[20px]" style={{ color: tone.hex }}>{o.severity}<span className="text-xs text-ink-3">/10</span></div>
+            </div>
+            <div className="mt-2 flex gap-0.5">
+              {Array.from({ length: 10 }, (_, i) => (
+                <span key={i} className="h-1.5 flex-1 rounded-full" style={{ background: i < o.severity ? tone.hex : "var(--color-line)" }} />
+              ))}
+            </div>
+            <p className="mt-2 text-[12px] text-ink-2">
+              {o.episode_days > 1 ? `Day ${o.episode_days} of this episode` : "New episode"}{o.trigger_context ? `. ${o.trigger_context[0].toUpperCase()}${o.trigger_context.slice(1)}` : ""}
+            </p>
+          </Frame>
+          {o.physio_flag && <PhysioBanner reason={`${o.label}: ${o.physio_flag}`} compact />}
+        </div>
+      );
+    }
+    case "toggleHabit": {
+      const o = output as { saved: boolean; habit_title?: string; completed?: boolean; current_streak?: number; month_pct?: number; error?: string };
+      if (!o.saved) return <Frame icon={Activity} title="Habit not found" tone="ink"><p className="text-[13px] text-ink-2">{o.error}</p></Frame>;
+      return (
+        <Frame icon={Check} title={o.completed ? "Habit done" : "Habit unticked"}>
+          <div className="flex items-center justify-between gap-3">
+            <div className="text-[15px] font-medium">{o.habit_title}</div>
+            <div className="flex gap-4">
+              <Stat label="Streak" value={o.current_streak} unit="d" color="var(--color-accent)" />
+              <Stat label="Month" value={`${o.month_pct}%`} />
+            </div>
+          </div>
+        </Frame>
+      );
+    }
+    case "getAthleteSnapshot": {
+      const o = output as Snapshot;
+      return (
+        <Frame icon={Search} title={`Read ${input?.days ?? o.window_days} days of your history`} tone="ink">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <ZonePill zone={o.readiness.zone} />
+            <Stat label="ACWR" value={o.readiness.acwr?.toFixed(2) ?? "n/a"} />
+            <Stat label="Hooper" value={o.readiness.hooper_latest ?? "n/a"} />
+            <Stat label="Sessions" value={o.training_sessions.length} />
+          </div>
+        </Frame>
+      );
+    }
+    case "generatePhysioBrief": {
+      const o = output as PhysioBrief;
+      return (
+        <Frame icon={FileText} title="Physio brief ready">
+          <div className="space-y-1.5">
+            {o.pain_episodes.length ? o.pain_episodes.map((e) => (
+              <div key={e.region} className="flex items-baseline justify-between text-[13px]">
+                <span><span className="font-medium">{e.region}</span> <span className="text-ink-2">{e.type}, {e.status}, {e.duration_days}d</span></span>
+                <span className="num" style={{ color: ZONE_TONE[severityTone(e.current_severity)].hex }}>{e.current_severity}/10</span>
+              </div>
+            )) : <p className="text-[13px] text-ink-2">No pain episodes in the last 30 days.</p>}
+            <p className="pt-1 text-[12px] text-ink-2">{o.acwr_spike_days} days above 1.3 ACWR; Hooper 30-day average {o.hooper_30d_avg.total ?? "n/a"}.</p>
+          </div>
+          <Link href="/report" className="mt-3 inline-flex h-8 items-center rounded-full bg-ink px-3 text-[12px] font-medium text-white">Open printable summary</Link>
+        </Frame>
+      );
+    }
+    default:
+      return null;
+  }
+}
+
+export { bodyPartLabel };

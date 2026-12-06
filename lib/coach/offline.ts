@@ -1,0 +1,143 @@
+"use client";
+/**
+ * On-device coach used when no ANTHROPIC_API_KEY is configured. It understands the common
+ * logging phrases, runs the same tools as the model would, and answers questions from the
+ * computed snapshot. Its replies use the same part shape as AI SDK UI messages.
+ */
+import { uid } from "../dates";
+import type { PhysioBrief, Snapshot } from "../insights";
+import { BODY_PARTS, bodyPartLabel } from "../science";
+import { executeCoachTool, findHabit } from "./execute";
+
+export type CoachPart =
+  | { type: "text"; text: string }
+  | { type: `tool-${string}`; toolCallId: string; state: "output-available"; input: Record<string, unknown>; output: unknown };
+
+const SESSION_WORDS: Array<[RegExp, string]> = [
+  [/\bmatch|game|fixture\b/, "Match"],
+  [/\bnets?\b.*\bbat|batting/, "Nets: batting"],
+  [/\bnets?\b|bowling|bowled/, "Nets: bowling"],
+  [/football|soccer|futsal/, "Football"],
+  [/basketball/, "Basketball"],
+  [/tennis/, "Tennis"],
+  [/sprint/, "Turf sprints"],
+  [/strength|gym|lift|weights|squat|deadlift/, "Strength"],
+  [/fielding/, "Fielding drills"],
+  [/swim/, "Swim"],
+  [/cycl|bike|ride/, "Bike"],
+  [/yoga|mobility|stretch/, "Mobility"],
+  [/recovery|easy jog|flush/, "Recovery"],
+  [/\brun|jog|tempo|intervals?\b/, "Run"],
+  [/training|session|practice|workout/, "Training"],
+];
+
+const RPE_WORDS: Array<[RegExp, number]> = [
+  [/very easy|super easy|light/, 2], [/\beasy\b/, 3], [/moderate|steady|okay|ok\b/, 5],
+  [/\bhard\b|tough|heavy/, 7], [/very hard|brutal|killer|max(imal)?|destroyed/, 9],
+];
+
+const PAIN_TYPES: Array<[RegExp, "sharp" | "dull" | "tightness" | "stiffness" | "ache"]> = [
+  [/sharp|stabb|twing|pinch/, "sharp"], [/tight/, "tightness"], [/stiff/, "stiffness"],
+  [/dull/, "dull"], [/sore|ache|aching|hurt|pain|niggle/, "ache"],
+];
+
+const PART_ALIASES: Record<string, string> = {
+  hammy: "hamstring", hamstrings: "hamstring", quads: "quad", quadricep: "quad", calves: "calf",
+  "lower back": "lower_back", "upper back": "upper_back", back: "lower_back", shoulders: "shoulder",
+  shins: "shin", ankles: "ankle", knees: "knee", hips: "hip", glutes: "glute", achilles: "achilles",
+  feet: "foot", wrists: "wrist", elbows: "elbow",
+};
+
+function parseSession(t: string) {
+  const dur = t.match(/(\d+(?:\.\d+)?)\s*(hours?|hrs?|h)\b/) ? Number(t.match(/(\d+(?:\.\d+)?)\s*(hours?|hrs?|h)\b/)![1]) * 60
+    : t.match(/(\d{1,3})\s*(?:min(?:ute)?s?|m)\b/) ? Number(t.match(/(\d{1,3})\s*(?:min(?:ute)?s?|m)\b/)![1]) : null;
+  if (!dur) return null;
+  const type = SESSION_WORDS.find(([re]) => re.test(t))?.[1] ?? "Training";
+  const n = t.match(/(?:rpe|felt like an?|like an?|was an?|a solid|an?)\s*(\d{1,2})(?:\s*\/\s*10)?\b/) ?? t.match(/\b(\d{1,2})\s*\/\s*10\b/);
+  let rpe = n ? Number(n[1]) : RPE_WORDS.filter(([re]) => re.test(t)).at(-1)?.[1] ?? 6;
+  rpe = Math.max(1, Math.min(10, rpe));
+  return { session_type: type, duration_minutes: Math.round(dur), rpe };
+}
+
+function parsePain(t: string) {
+  const type = PAIN_TYPES.find(([re]) => re.test(t))?.[1];
+  if (!type) return null;
+  let part: string | null = null;
+  for (const [alias, canon] of Object.entries(PART_ALIASES)) if (new RegExp(`\\b${alias}\\b`).test(t)) { part = canon; break; }
+  if (!part) for (const key of Object.keys(BODY_PARTS)) if (new RegExp(`\\b${key.replace("_", " ")}s?\\b`).test(t)) { part = key; break; }
+  if (!part) return null;
+  const side = /\bleft\b/.test(t) ? "left" : /\bright\b/.test(t) ? "right" : "center";
+  const sev = t.match(/(\d{1,2})\s*(?:\/|out of)\s*10/);
+  const sevNum = sev ? Number(sev[1]) : /really|very|bad|sharp/.test(t) ? 5 : /bit|slight|little|mild/.test(t) ? 3 : 4;
+  const trigger = t.match(/\b(near the end|at the end|during [a-z ]+|on the [a-z ]+|after [a-z ]+|when [a-z ]+)/)?.[0] ?? null;
+  return { body_part: part, side, pain_type: type, severity: Math.max(1, Math.min(10, sevNum)), trigger_context: trigger };
+}
+
+function call(name: string, input: Record<string, unknown>): CoachPart {
+  return { type: `tool-${name}`, toolCallId: uid(), state: "output-available", input, output: executeCoachTool(name, input) };
+}
+
+export function offlineReply(message: string): CoachPart[] {
+  const t = message.toLowerCase();
+  const parts: CoachPart[] = [];
+  const said: string[] = [];
+
+  const question = /\?|how am i|how's my|how is my|should i|ready|readiness|acwr|load|sleep|brief|summary|trend/.test(t);
+
+  const session = parseSession(t);
+  if (session) {
+    const p = call("logTrainingSession", session);
+    parts.push(p);
+    const o = p.type !== "text" ? (p.output as { load_au: number; acwr_after: number | null }) : null;
+    said.push(`Logged ${session.duration_minutes} min of ${session.session_type.toLowerCase()} at RPE ${session.rpe}: ${o?.load_au} AU, which moves your workload ratio to ${o?.acwr_after ?? "n/a"}.`);
+  }
+
+  const pain = parsePain(t);
+  if (pain) {
+    const p = call("logPainEntry", pain);
+    parts.push(p);
+    const o = p.type !== "text" ? (p.output as { label: string; physio_flag: string | null; episode_days: number }) : null;
+    said.push(o?.physio_flag
+      ? `I've logged the ${o.label.toLowerCase()} (${pain.severity}/10). It's ${o.physio_flag}, which is the point to book a physio rather than train through it. I can put together a physio brief if that helps.`
+      : `I've logged the ${o?.label.toLowerCase()} ${pain.pain_type} at ${pain.severity}/10${o && o.episode_days > 1 ? `, now on day ${o.episode_days}` : ""}. Warm it up gradually tomorrow and stop if it turns sharp.`);
+  }
+
+  if (/\b(done|did|finished|completed|ticked|mark|drank|had my)\b/.test(t) && !session) {
+    const h = findHabit(t.replace(/\b(mark|as|done|did|i|my|finished|completed|ticked|today)\b/g, " "));
+    if (h) {
+      const p = call("toggleHabit", { habit_title: h.title, completed: !/\bnot\b|undo|untick/.test(t) });
+      parts.push(p);
+      const o = p.type !== "text" ? (p.output as { current_streak: number; completed: boolean }) : null;
+      said.push(o?.completed ? `Ticked off "${h.title}", ${o.current_streak} days running.` : `Unticked "${h.title}".`);
+    }
+  }
+
+  if (/physio|handoff|hand-off|report for/.test(t)) {
+    const p = call("generatePhysioBrief", {});
+    parts.push(p);
+    const b = p.type !== "text" ? (p.output as PhysioBrief) : null;
+    said.push(b?.pain_episodes.length
+      ? `Here's your physio brief: ${b.pain_episodes.length} pain episode${b.pain_episodes.length > 1 ? "s" : ""} in the last 30 days and ${b.acwr_spike_days} days with your workload ratio above 1.3. You can also export it as a printable page from the Body tab.`
+      : "Here's your physio brief. No pain logged in the last 30 days.");
+  } else if (question || parts.length === 0) {
+    const p = call("getAthleteSnapshot", { days: 14 });
+    parts.unshift(p);
+    const s = p.type !== "text" ? (p.output as Snapshot) : null;
+    if (s) {
+      const r = s.readiness;
+      const pain = s.pain.find((x) => x.status !== "resolved");
+      const lines = [
+        `You're in the ${r.zone} zone: ${r.reasons[0].charAt(0).toLowerCase() + r.reasons[0].slice(1)}.`,
+        `Your workload ratio is ${r.acwr ?? "n/a"} (${r.acute_7d_au} AU this week against a ${r.chronic_weekly_au} AU weekly average), and your Hooper score is ${r.hooper_latest ?? "not logged"} against a baseline of ${r.hooper_baseline_14d ?? "n/a"}.`,
+      ];
+      if (pain) lines.push(`Your ${pain.label.toLowerCase()} is still ${pain.status} at ${pain.latest_severity}/10 on day ${pain.days}.`);
+      if (!said.length && parts.length === 1 && !question) lines.push(`To log something, tell me what you did, for example "60 min strength, RPE 7" or "left calf tight, 3/10".`);
+      said.unshift(lines.join(" "));
+    }
+  }
+
+  parts.push({ type: "text", text: said.join("\n\n") });
+  return parts;
+}
+
+export { bodyPartLabel };
