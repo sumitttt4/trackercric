@@ -1,12 +1,13 @@
 "use client";
 /**
- * On-device coach used when no ANTHROPIC_API_KEY is configured. It understands the common
+ * On-device coach used on the Basic plan or when no Gemini/Grok key is configured. It understands the common
  * logging phrases, runs the same tools as the model would, and answers questions from the
  * computed snapshot. Its replies use the same part shape as AI SDK UI messages.
  */
 import { uid } from "../dates";
 import type { PhysioBrief, Snapshot } from "../insights";
 import { BODY_PARTS, bodyPartLabel } from "../science";
+import { fmtTime, parseClock } from "../time";
 import { executeCoachTool, findHabit } from "./execute";
 
 export type CoachPart =
@@ -83,6 +84,31 @@ export function offlineReply(message: string): CoachPart[] {
   const said: string[] = [];
 
   const question = /\?|how am i|how's my|how is my|should i|ready|readiness|acwr|load|sleep|brief|summary|trend/.test(t);
+
+  // "Remind me to ice my hamstring at 8pm" / "set an alarm for 6:30am every day"
+  const clock = parseClock(t);
+  if (clock && /\b(alarm|wake me)\b/.test(t)) {
+    const daily = /every ?day|daily/.test(t);
+    const weekdays = /weekdays?/.test(t);
+    const label = /wake/.test(t) ? "Wake up" : (message.match(/alarm (?:for|to) ([a-z ]+?)(?: at| for|$)/i)?.[1]?.trim() || "Alarm");
+    const p = call("setAlarm", { label: label.charAt(0).toUpperCase() + label.slice(1), time: clock, days: daily ? [0, 1, 2, 3, 4, 5, 6] : weekdays ? [1, 2, 3, 4, 5] : [] });
+    parts.push(p);
+    said.push(`Alarm set for ${fmtTime(clock)}${daily ? " every day" : weekdays ? " on weekdays" : ""}. It rings while Cadence is open or installed.`);
+    parts.push({ type: "text", text: said.join("\n\n") });
+    return parts;
+  }
+  const remind = message.match(/remind me (?:to )?(.+?)(?:\s+(?:at|by|around)\s+[\d.:]+\s*(?:am|pm)?)?(?:\s+(tomorrow|today|tonight))?[.!]?$/i);
+  if (remind) {
+    const title = remind[1].replace(/\s+(tomorrow|today|tonight)$/i, "").trim();
+    const tomorrow = /tomorrow/.test(t);
+    const d = new Date(); if (tomorrow) d.setDate(d.getDate() + 1);
+    const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const p = call("addTodo", { title: title.charAt(0).toUpperCase() + title.slice(1), date, ...(clock ? { time: clock, remind: true } : {}) });
+    parts.push(p);
+    said.push(clock ? `I'll remind you ${tomorrow ? "tomorrow" : "today"} at ${fmtTime(clock)}.` : `Added to your ${tomorrow ? "tomorrow" : "today"} list. Give me a time if you want a reminder.`);
+    parts.push({ type: "text", text: said.join("\n\n") });
+    return parts;
+  }
 
   const session = parseSession(t);
   if (session) {

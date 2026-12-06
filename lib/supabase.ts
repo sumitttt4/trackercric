@@ -14,7 +14,7 @@ export function supabase(): SupabaseClient | null {
   return client;
 }
 
-export type Table = "profiles" | "daily_checkins" | "habits" | "habit_logs" | "training_sessions" | "pain_logs" | "life_notes";
+export type Table = "profiles" | "daily_checkins" | "habits" | "habit_logs" | "training_sessions" | "pain_logs" | "life_notes" | "alarms" | "todos";
 
 // Postgres computes these; inserting them is an error.
 const GENERATED: Partial<Record<Table, string[]>> = {
@@ -61,8 +61,8 @@ export async function remoteLoad(userId: string): Promise<Dataset | null> {
   const { data: profile } = await sb.from("profiles").select("*").eq("id", userId).maybeSingle();
   if (!profile) return null;
   const q = (t: Table) => sb.from(t).select("*").eq("user_id", userId);
-  const [c, h, hl, s, p, n] = await Promise.all([
-    q("daily_checkins"), q("habits"), q("habit_logs"), q("training_sessions"), q("pain_logs"), q("life_notes"),
+  const [c, h, hl, s, p, n, a, td] = await Promise.all([
+    q("daily_checkins"), q("habits"), q("habit_logs"), q("training_sessions"), q("pain_logs"), q("life_notes"), q("alarms"), q("todos"),
   ]);
   return {
     profile,
@@ -72,6 +72,8 @@ export async function remoteLoad(userId: string): Promise<Dataset | null> {
     sessions: s.data ?? [],
     pain: p.data ?? [],
     notes: (n.data ?? []).map((x) => ({ ...x, tags: x.tags ?? [] })),
+    alarms: (a.data ?? []).map((x) => ({ ...x, time: String(x.time).slice(0, 5), days: x.days ?? [] })),
+    todos: (td.data ?? []).map((x) => ({ ...x, due_time: x.due_time ? String(x.due_time).slice(0, 5) : null })),
   };
 }
 
@@ -84,6 +86,16 @@ export async function remoteSeed(d: Dataset) {
     remoteUpsert("training_sessions", d.sessions),
     remoteUpsert("pain_logs", d.pain),
     remoteUpsert("life_notes", d.notes),
+    remoteUpsert("alarms", d.alarms),
+    remoteUpsert("todos", d.todos),
   ]);
   await remoteUpsert("habit_logs", d.habitLogs);
+}
+
+/** Bearer header for our own API routes, so they can check the caller's plan. */
+export async function authHeaders(): Promise<Record<string, string>> {
+  const sb = supabase();
+  if (!sb) return {};
+  const { data } = await sb.auth.getSession();
+  return data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {};
 }

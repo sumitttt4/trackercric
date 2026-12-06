@@ -2,7 +2,7 @@
 import { addDays, uid } from "./dates";
 import { hooperTotal, sessionLoad } from "./science";
 import type {
-  DailyCheckin, Habit, HabitLog, ISODate, LifeNote, PainLog, Profile, TrainingSession,
+  Alarm, DailyCheckin, Habit, HabitLog, ISODate, LifeNote, PainLog, Profile, Todo, TrainingSession,
 } from "./types";
 
 export interface Dataset {
@@ -13,6 +13,8 @@ export interface Dataset {
   sessions: TrainingSession[];
   pain: PainLog[];
   notes: LifeNote[];
+  alarms: Alarm[];
+  todos: Todo[];
 }
 
 function prng(seed: number) {
@@ -150,5 +152,24 @@ export function buildSeed(userId: string, end: ISODate, days = 45): Dataset {
     tags: tags as string[], created_at: addDays(end, d as number) + "T21:00:00.000Z",
   }));
 
-  return { profile, checkins, habits, habitLogs, sessions, pain, notes };
+  const alarms: Alarm[] = ([
+    ["Wake up", "06:30", [1, 2, 3, 4, 5, 6], "wake"],
+    ["Hamstring prehab", "07:15", [1, 2, 3, 4, 5, 6, 0], "recovery"],
+    ["Drink water", "11:00", [0, 1, 2, 3, 4, 5, 6], "hydration"],
+    ["Leave for nets", "16:30", [2, 5], "training"],
+    ["Lights out", "22:15", [0, 1, 2, 3, 4, 5, 6], "sleep"],
+  ] as const).map(([label, time, days, kind]) => ({
+    id: uid(), user_id: userId, label, time, days: [...days], kind, enabled: true, last_fired: null, snooze_until: null, created_at: now,
+  }));
+
+  const todos: Todo[] = ([
+    ["Book a physio check for the hamstring", "10:00", true, false],
+    ["Pack kit bag for Tuesday nets", null, false, false],
+    ["Ice the hamstring for 15 minutes", "20:00", true, false],
+    ["Reply to coach about match availability", null, false, true],
+  ] as const).map(([title, due_time, remind, done]) => ({
+    id: uid(), user_id: userId, title, date: end, due_time, remind, done, notified: false, created_at: now,
+  }));
+
+  return { profile, checkins, habits, habitLogs, sessions, pain, notes, alarms, todos };
 }

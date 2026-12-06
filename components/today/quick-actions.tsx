@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "framer-motion";
-import { Activity, HeartPulse, Sunrise } from "lucide-react";
+import { Activity, HeartPulse, Sunrise } from "@/components/ui/icons";
 import { SPRING, cn } from "@/lib/cn";
 import { today } from "@/lib/dates";
 import { useStore } from "@/lib/store";

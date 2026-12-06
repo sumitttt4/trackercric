@@ -1,4 +1,4 @@
-import { Stethoscope } from "lucide-react";
+import { Stethoscope } from "@/components/ui/icons";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 

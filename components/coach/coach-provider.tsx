@@ -5,6 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { executeCoachTool } from "@/lib/coach/execute";
 import { offlineReply, type CoachPart } from "@/lib/coach/offline";
 import { today, uid } from "@/lib/dates";
+import { usePlan } from "@/lib/billing";
+import { authHeaders } from "@/lib/supabase";
 
 export interface CoachMessage { id: string; role: "user" | "assistant"; parts: Array<CoachPart | UIMessage["parts"][number]> }
 
@@ -13,6 +15,8 @@ interface CoachCtx {
   send: (text: string) => void;
   busy: boolean;
   online: boolean | null; // null while checking
+  /** The model is configured but the plan doesn't include it. */
+  locked: boolean;
   error: string | null;
   reset: () => void;
 }
@@ -21,7 +25,7 @@ const Ctx = createContext<CoachCtx | null>(null);
 
 function makeChat() {
   const chat: Chat<UIMessage> = new Chat<UIMessage>({
-    transport: new DefaultChatTransport({ api: "/api/chat", body: () => ({ today: today() }) }),
+    transport: new DefaultChatTransport({ api: "/api/chat", body: () => ({ today: today() }), headers: () => authHeaders() }),
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
     onToolCall({ toolCall }) {
       if (toolCall.dynamic) return;
@@ -40,12 +44,14 @@ export function CoachProvider({ children }: { children: React.ReactNode }) {
   const chatRef = useRef<Chat<UIMessage> | null>(null);
   chatRef.current ??= makeChat();
   const live = useChat({ chat: chatRef.current });
-  const [online, setOnline] = useState<boolean | null>(null);
+  const [configured, setConfigured] = useState<boolean | null>(null);
+  const plan = usePlan();
+  const online = configured === null ? null : configured && plan.pro;
   const [local, setLocal] = useState<CoachMessage[]>([]);
   const [thinking, setThinking] = useState(false);
 
   useEffect(() => {
-    fetch("/api/chat").then((r) => r.json()).then((j) => setOnline(Boolean(j.online))).catch(() => setOnline(false));
+    fetch("/api/chat").then((r) => r.json()).then((j) => setConfigured(Boolean(j.online))).catch(() => setConfigured(false));
   }, []);
 
   const send = useCallback((text: string) => {
@@ -68,9 +74,10 @@ export function CoachProvider({ children }: { children: React.ReactNode }) {
     send,
     busy: online ? live.status === "submitted" || live.status === "streaming" : thinking,
     online,
-    error: online && live.error ? "Coach couldn't reply. Check the API key and try again." : null,
+    locked: Boolean(configured) && !plan.pro,
+    error: online && live.error ? (live.error.message.includes("trial") ? live.error.message : "Coach couldn't reply. Try again in a moment.") : null,
     reset: () => (online ? live.setMessages([]) : setLocal([])),
-  }), [online, live.messages, live.status, live.error, local, send, thinking, live]);
+  }), [online, configured, plan.pro, live.messages, live.status, live.error, local, send, thinking, live]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

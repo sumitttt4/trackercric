@@ -3,9 +3,9 @@ import { ZONE_COPY } from "@/lib/science";
 import type { Zone } from "@/lib/types";
 
 export const ZONE_TONE: Record<Zone, { fg: string; bg: string; dot: string; hex: string }> = {
-  green: { fg: "text-go", bg: "bg-go-soft", dot: "bg-go", hex: "#1F8A5B" },
-  amber: { fg: "text-watch", bg: "bg-watch-soft", dot: "bg-watch", hex: "#D97706" },
-  red: { fg: "text-stop", bg: "bg-stop-soft", dot: "bg-stop", hex: "#DC2626" },
+  green: { fg: "text-go", bg: "bg-go-soft", dot: "bg-go", hex: "var(--color-go)" },
+  amber: { fg: "text-watch", bg: "bg-watch-soft", dot: "bg-watch", hex: "var(--color-watch)" },
+  red: { fg: "text-stop", bg: "bg-stop-soft", dot: "bg-stop", hex: "var(--color-stop)" },
 };
 
 export function ZonePill({ zone, className, label }: { zone: Zone; className?: string; label?: string }) {

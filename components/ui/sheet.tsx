@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from "framer-motion";
-import { X } from "lucide-react";
+import { X } from "@/components/ui/icons";
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { SPRING, cn } from "@/lib/cn";
@@ -35,7 +35,7 @@ export function Sheet({ open, onClose, title, description, children, wide }: {
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center md:items-stretch md:justify-end" role="dialog" aria-modal="true" aria-labelledby={id}>
           <motion.div
-            className="absolute inset-0 bg-ink/25 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             onClick={onClose}
           />
@@ -62,10 +62,10 @@ export function Sheet({ open, onClose, title, description, children, wide }: {
             </div>
             <header onPointerDown={(e) => { if (!(e.target as HTMLElement).closest("button")) controls.start(e); }} className="flex shrink-0 items-start justify-between gap-4 px-6 pb-3 pt-4 md:pt-6">
               <div>
-                <h2 id={id} className="serif text-[28px] leading-tight">{title}</h2>
+                <h2 id={id} className="display text-[28px] leading-tight">{title}</h2>
                 {description && <p className="mt-1 text-sm text-ink-2">{description}</p>}
               </div>
-              <button onClick={onClose} aria-label="Close" className="-mr-2 grid size-9 place-items-center rounded-full text-ink-2 hover:bg-black/5 hover:text-ink">
+              <button onClick={onClose} aria-label="Close" className="-mr-2 grid size-9 place-items-center rounded-full text-ink-2 hover:bg-ink/5 hover:text-ink">
                 <X className="size-5" />
               </button>
             </header>

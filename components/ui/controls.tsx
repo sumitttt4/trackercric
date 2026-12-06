@@ -13,7 +13,7 @@ export function Segmented<T extends string>({ value, onChange, options, id, clas
         return (
           <button
             key={o.value} role="tab" aria-selected={active} onClick={() => onChange(o.value)}
-            className={cn("relative h-8 rounded-full px-3.5 text-[13px] font-medium transition-colors", active ? "text-white" : "text-ink-2 hover:text-ink")}
+            className={cn("relative h-8 rounded-full px-3.5 text-[13px] font-medium transition-colors", active ? "text-on-ink" : "text-ink-2 hover:text-ink")}
           >
             {active && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-ink" transition={SPRING} />}
             <span className="relative">{o.label}</span>
@@ -45,9 +45,9 @@ export function Scale({ label, value, onChange, min = 1, max = 7, low, high, ton
               onClick={() => onChange(s)} whileTap={{ scale: 0.88 }} transition={SPRING}
               className={cn(
                 "num h-10 flex-1 rounded-[10px] border text-[13px] transition-colors",
-                active ? "border-transparent text-white" : s < value ? "border-line bg-card-warm text-ink-2" : "border-line bg-card text-ink-3 hover:border-line-strong",
+                active ? "border-transparent" : s < value ? "border-line bg-card-warm text-ink-2" : "border-line bg-card text-ink-3 hover:border-line-strong",
               )}
-              style={active ? { background: tone ? tone(s) : "var(--color-ink)" } : undefined}
+              style={active ? (() => { const bg = tone ? tone(s) : "var(--color-ink)"; return { background: bg, color: bg === "var(--color-ink)" ? "var(--color-on-ink)" : "#fff" }; })() : undefined}
             >
               {s}
             </motion.button>
@@ -71,7 +71,7 @@ export function Chips<T extends string>({ value, onChange, options, label }: {
             key={o.value} type="button" role="radio" aria-checked={value === o.value} whileTap={{ scale: 0.94 }}
             onClick={() => onChange(o.value)}
             className={cn("h-9 rounded-full border px-4 text-[13px] font-medium transition-colors",
-              value === o.value ? "border-ink bg-ink text-white" : "border-line bg-card text-ink hover:border-line-strong")}
+              value === o.value ? "border-ink bg-ink text-on-ink" : "border-line bg-card text-ink hover:border-line-strong")}
           >
             {o.label}
           </motion.button>
@@ -108,5 +108,14 @@ export function PanelHeader({ title, children, sub }: { title: string; sub?: Rea
       </div>
       {children}
     </div>
+  );
+}
+
+export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)}
+      className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors", checked ? "bg-accent" : "bg-line-strong")}>
+      <motion.span layout transition={SPRING} className={cn("absolute top-1 size-5 rounded-full bg-white shadow-sm", checked ? "right-1" : "left-1")} />
+    </button>
   );
 }

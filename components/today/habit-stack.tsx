@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "framer-motion";
-import { Check, Flame } from "lucide-react";
+import { Check, Flame } from "@/components/ui/icons";
 import Link from "next/link";
 import { useMemo } from "react";
 import { PanelHeader } from "@/components/ui/controls";

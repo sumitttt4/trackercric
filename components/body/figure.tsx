@@ -74,10 +74,10 @@ export function BodyFigure({ view, markers, selected, onSelect }: {
               role: "button", tabIndex: 0, "aria-label": `${bodyPartLabel(s.part)}${m ? `, pain ${m.severity} out of 10` : ""}`,
               onClick: () => onSelect(s.part),
               onKeyDown: (e: React.KeyboardEvent) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(s.part)),
-              className: "cursor-pointer outline-none transition-[fill] duration-150 hover:fill-[#ddd7cc] focus-visible:stroke-accent",
-              fill: m ? m.color : "#ECE8E1",
+              className: "cursor-pointer outline-none transition-[fill] duration-150 hover:fill-[var(--color-figure-hover)] focus-visible:stroke-accent",
+              fill: m ? m.color : "var(--color-figure)",
               fillOpacity: m ? 0.22 + (m.severity / 10) * 0.6 : 1,
-              stroke: isSel ? "#141413" : m ? m.color : "#DDD8CF",
+              stroke: isSel ? "var(--color-ink)" : m ? m.color : "var(--color-figure-line)",
               strokeWidth: isSel ? 1.6 : 0.8,
             };
             return s.r
@@ -97,8 +97,8 @@ export function BodyFigure({ view, markers, selected, onSelect }: {
           })}
         </motion.g>
       </AnimatePresence>
-      <text x={34} y={396} fontSize={8} fill="#9A978F">{view === "front" ? "R" : "L"}</text>
-      <text x={166} y={396} fontSize={8} fill="#9A978F" textAnchor="end">{view === "front" ? "L" : "R"}</text>
+      <text x={34} y={396} fontSize={8} fill="var(--color-ink-3)">{view === "front" ? "R" : "L"}</text>
+      <text x={166} y={396} fontSize={8} fill="var(--color-ink-3)" textAnchor="end">{view === "front" ? "L" : "R"}</text>
     </svg>
   );
 }

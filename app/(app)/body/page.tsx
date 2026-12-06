@@ -1,5 +1,5 @@
 "use client";
-import { FileDown, Plus } from "lucide-react";
+import { FileDown, Plus } from "@/components/ui/icons";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { BACK_PARTS, BodyFigure, FRONT_PARTS, type Marker } from "@/components/body/figure";
@@ -33,10 +33,10 @@ export default function BodyPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="serif text-[44px] leading-none sm:text-[52px]">Body &amp; pain</h1>
+          <h1 className="display text-[44px] leading-none sm:text-[52px]">Body &amp; pain</h1>
           <p className="mt-2 max-w-[52ch] text-[15px] text-ink-2">Tap where it hurts to log it. Catching niggles early is how you stay on the field.</p>
         </div>
-        <Link href="/report" className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-white hover:bg-black">
+        <Link href="/report" className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-on-ink hover:opacity-90">
           <FileDown className="size-4" /> Export physio summary
         </Link>
       </header>

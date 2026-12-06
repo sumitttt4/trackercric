@@ -10,7 +10,7 @@ import { useUI } from "@/lib/ui";
 
 const TYPES = ["Nets: bowling", "Nets: batting", "Strength", "Turf sprints", "Fielding drills", "Match", "Recovery"];
 const RPE_WORDS = ["", "Rest", "Very easy", "Easy", "Moderate", "Somewhat hard", "Hard", "Hard", "Very hard", "Very hard", "Maximal"];
-const rpeTone = (v: number) => (v <= 3 ? "#1F8A5B" : v <= 6 ? "#141413" : v <= 8 ? "#D97706" : "#DC2626");
+const rpeTone = (v: number) => (v <= 3 ? "var(--color-go)" : v <= 6 ? "var(--color-ink)" : v <= 8 ? "var(--color-watch)" : "var(--color-stop)");
 
 export function SessionSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const log = useStore((s) => s.logSession);
@@ -42,7 +42,7 @@ export function SessionSheet({ open, onClose }: { open: boolean; onClose: () => 
         </div>
         <div className="px-4 py-3.5">
           <div className="text-[13px] text-ink-2">Workload ratio after</div>
-          <div className="num mt-1 text-[28px] leading-none" style={{ color: after && after > 1.5 ? "#DC2626" : after && after > 1.3 ? "#D97706" : undefined }}>
+          <div className="num mt-1 text-[28px] leading-none" style={{ color: after && after > 1.5 ? "var(--color-stop)" : after && after > 1.3 ? "var(--color-watch)" : undefined }}>
             {after ? after.toFixed(2) : "n/a"}
           </div>
         </div>

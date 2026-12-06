@@ -1,12 +1,13 @@
 "use client";
 import { motion } from "framer-motion";
-import { Activity, Check, FileText, HeartPulse, Loader2, Search } from "lucide-react";
+import { Activity, AlarmClock, Check, FileText, HeartPulse, ListTodo, Loader2, Search } from "@/components/ui/icons";
 import Link from "next/link";
 import { PhysioBanner } from "@/components/physio-banner";
 import { ZONE_TONE, ZonePill, severityTone } from "@/components/ui/zone";
 import { SPRING, cn } from "@/lib/cn";
 import type { PhysioBrief, Snapshot } from "@/lib/insights";
 import { bodyPartLabel } from "@/lib/science";
+import { fmtTime, repeatLabel } from "@/lib/time";
 import type { Zone } from "@/lib/types";
 
 const PENDING: Record<string, string> = {
@@ -15,6 +16,8 @@ const PENDING: Record<string, string> = {
   logPainEntry: "Logging pain",
   toggleHabit: "Updating habit",
   generatePhysioBrief: "Compiling physio brief",
+  addTodo: "Adding to-do",
+  setAlarm: "Setting alarm",
 };
 
 function Frame({ icon: Icon, title, children, tone = "accent" }: { icon: typeof Check; title: string; children?: React.ReactNode; tone?: "accent" | "ink" }) {
@@ -22,7 +25,7 @@ function Frame({ icon: Icon, title, children, tone = "accent" }: { icon: typeof 
     <motion.div initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={SPRING}
       className="max-w-md overflow-hidden rounded-[16px] border border-line bg-card">
       <div className="flex items-center gap-2 border-b border-line bg-card-warm px-3.5 py-2 text-[12px] font-medium text-ink-2">
-        <span className={cn("grid size-5 place-items-center rounded-full", tone === "accent" ? "bg-accent text-white" : "bg-ink text-white")}>
+        <span className={cn("grid size-5 place-items-center rounded-full", tone === "accent" ? "bg-accent text-white" : "bg-ink text-on-ink")}>
           <Icon className="size-3" strokeWidth={2.5} />
         </span>
         {title}
@@ -106,6 +109,32 @@ export function ToolCard({ name, state, input, output, errorText }: {
         </Frame>
       );
     }
+    case "addTodo": {
+      const o = output as { title: string; date: string; time: string | null; remind: boolean };
+      return (
+        <Frame icon={ListTodo} title={o.remind ? "Reminder set" : "To-do added"}>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 truncate text-[15px] font-medium">{o.title}</div>
+            {o.time && <span className="num display text-[20px]">{fmtTime(o.time)}</span>}
+          </div>
+        </Frame>
+      );
+    }
+    case "setAlarm": {
+      const o = output as { saved: boolean; label?: string; time?: string; days?: number[]; error?: string };
+      if (!o.saved) return <Frame icon={AlarmClock} title="Alarm not set" tone="ink"><p className="text-[13px] text-ink-2">{o.error}</p></Frame>;
+      return (
+        <Frame icon={AlarmClock} title="Alarm set">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <div className="num display text-[30px] leading-none">{fmtTime(o.time!)}</div>
+              <div className="mt-1 text-[13px] text-ink-2">{o.label}, {repeatLabel(o.days ?? [])}</div>
+            </div>
+            <Link href="/plan" className="text-[13px] text-ink-2 hover:text-ink">Edit in Plan</Link>
+          </div>
+        </Frame>
+      );
+    }
     case "getAthleteSnapshot": {
       const o = output as Snapshot;
       return (
@@ -132,7 +161,7 @@ export function ToolCard({ name, state, input, output, errorText }: {
             )) : <p className="text-[13px] text-ink-2">No pain episodes in the last 30 days.</p>}
             <p className="pt-1 text-[12px] text-ink-2">{o.acwr_spike_days} days above 1.3 ACWR; Hooper 30-day average {o.hooper_30d_avg.total ?? "n/a"}.</p>
           </div>
-          <Link href="/report" className="mt-3 inline-flex h-8 items-center rounded-full bg-ink px-3 text-[12px] font-medium text-white">Open printable summary</Link>
+          <Link href="/report" className="mt-3 inline-flex h-8 items-center rounded-full bg-ink px-3 text-[12px] font-medium text-on-ink">Open printable summary</Link>
         </Frame>
       );
     }

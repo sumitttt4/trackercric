@@ -1,5 +1,5 @@
 "use client";
-import { Maximize2 } from "lucide-react";
+import { Maximize2 } from "@/components/ui/icons";
 import Link from "next/link";
 import { Sheet } from "@/components/ui/sheet";
 import { useUI } from "@/lib/ui";

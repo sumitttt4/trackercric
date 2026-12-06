@@ -5,9 +5,9 @@ import { cn } from "@/lib/cn";
 type Variant = "primary" | "ink" | "ghost" | "outline";
 const styles: Record<Variant, string> = {
   primary: "bg-accent text-white hover:bg-accent-deep active:bg-accent-deep",
-  ink: "bg-ink text-white hover:bg-black",
+  ink: "bg-ink text-on-ink hover:opacity-90",
   outline: "border border-line-strong bg-card text-ink hover:border-ink",
-  ghost: "text-ink-2 hover:text-ink hover:bg-black/[0.04]",
+  ghost: "text-ink-2 hover:text-ink hover:bg-ink/[0.06]",
 };
 
 export const Button = forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: "sm" | "md" | "lg" }>(

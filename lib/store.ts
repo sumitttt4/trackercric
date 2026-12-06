@@ -6,7 +6,7 @@ import { hooperTotal, sessionLoad } from "./science";
 import { buildSeed, type Dataset } from "./seed";
 import { ensureUser, remoteDelete, remoteLoad, remoteSeed, remoteUpsert, supabaseEnabled } from "./supabase";
 import type {
-  DailyCheckin, Habit, HabitLog, ISODate, LifeNote, PainLog, Profile, TrainingSession,
+  Alarm, DailyCheckin, Habit, HabitLog, ISODate, LifeNote, PainLog, Profile, Todo, TrainingSession,
 } from "./types";
 
 export type CheckinInput = Pick<DailyCheckin, "sleep_quality" | "stress" | "fatigue" | "soreness"> &
@@ -31,6 +31,13 @@ interface State extends Dataset {
   addHabit: (h: Pick<Habit, "title" | "cadence" | "category">) => Habit;
   archiveHabit: (id: string) => void;
   addNote: (content: string, tags?: string[], date?: ISODate) => LifeNote;
+  addTodo: (t: Pick<Todo, "title"> & Partial<Pick<Todo, "date" | "due_time" | "remind">>) => Todo;
+  updateTodo: (id: string, patch: Partial<Todo>) => void;
+  toggleTodo: (id: string) => void;
+  deleteTodo: (id: string) => void;
+  addAlarm: (a: Pick<Alarm, "label" | "time"> & Partial<Pick<Alarm, "days" | "kind">>) => Alarm;
+  updateAlarm: (id: string, patch: Partial<Alarm>) => void;
+  deleteAlarm: (id: string) => void;
 }
 
 const LOCAL_USER = "00000000-0000-4000-8000-000000000001";
@@ -158,11 +165,60 @@ export const useStore = create<State>()(
         void remoteUpsert("life_notes", row);
         return row;
       },
+
+      addTodo(t) {
+        const row: Todo = {
+          id: uid(), user_id: get().profile.id, title: t.title, date: t.date ?? today(), due_time: t.due_time ?? null,
+          remind: t.remind ?? Boolean(t.due_time), done: false, notified: false, created_at: stamp(),
+        };
+        set({ todos: [...get().todos, row] });
+        void remoteUpsert("todos", row);
+        return row;
+      },
+
+      updateTodo(id, patch) {
+        const todos = get().todos.map((t) => (t.id === id ? { ...t, ...patch } : t));
+        set({ todos });
+        const row = todos.find((t) => t.id === id);
+        if (row) void remoteUpsert("todos", row);
+      },
+
+      toggleTodo(id) {
+        const t = get().todos.find((x) => x.id === id);
+        if (t) get().updateTodo(id, { done: !t.done });
+      },
+
+      deleteTodo(id) {
+        set({ todos: get().todos.filter((t) => t.id !== id) });
+        void remoteDelete("todos", { id });
+      },
+
+      addAlarm(a) {
+        const row: Alarm = {
+          id: uid(), user_id: get().profile.id, label: a.label, time: a.time, days: a.days ?? [], kind: a.kind ?? "custom",
+          enabled: true, last_fired: null, snooze_until: null, created_at: stamp(),
+        };
+        set({ alarms: [...get().alarms, row] });
+        void remoteUpsert("alarms", row);
+        return row;
+      },
+
+      updateAlarm(id, patch) {
+        const alarms = get().alarms.map((a) => (a.id === id ? { ...a, ...patch } : a));
+        set({ alarms });
+        const row = alarms.find((a) => a.id === id);
+        if (row) void remoteUpsert("alarms", row);
+      },
+
+      deleteAlarm(id) {
+        set({ alarms: get().alarms.filter((a) => a.id !== id) });
+        void remoteDelete("alarms", { id });
+      },
     }),
     {
       name: "cadence-v1",
-      partialize: ({ profile, checkins, habits, habitLogs, sessions, pain, notes }) =>
-        ({ profile, checkins, habits, habitLogs, sessions, pain, notes }),
+      partialize: ({ profile, checkins, habits, habitLogs, sessions, pain, notes, alarms, todos }) =>
+        ({ profile, checkins, habits, habitLogs, sessions, pain, notes, alarms, todos }),
       // A demo opened weeks later should still look alive: shift the seed forward if it went stale.
       merge: (persisted, current) => {
         const p = persisted as Partial<Dataset> | undefined;
@@ -177,5 +233,5 @@ export const useStore = create<State>()(
 
 export function useDataset(): Dataset {
   const s = useStore();
-  return { profile: s.profile, checkins: s.checkins, habits: s.habits, habitLogs: s.habitLogs, sessions: s.sessions, pain: s.pain, notes: s.notes };
+  return { profile: s.profile, checkins: s.checkins, habits: s.habits, habitLogs: s.habitLogs, sessions: s.sessions, pain: s.pain, notes: s.notes, alarms: s.alarms, todos: s.todos };
 }

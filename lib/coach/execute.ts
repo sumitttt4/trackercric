@@ -36,7 +36,7 @@ export function findHabit(title: string) {
 export function executeCoachTool(name: CoachToolName | string, input: Record<string, unknown>): unknown {
   const st = useStore.getState();
   const asOf = today();
-  const data = { profile: st.profile, checkins: st.checkins, habits: st.habits, habitLogs: st.habitLogs, sessions: st.sessions, pain: st.pain, notes: st.notes };
+  const data = { profile: st.profile, checkins: st.checkins, habits: st.habits, habitLogs: st.habitLogs, sessions: st.sessions, pain: st.pain, notes: st.notes, alarms: st.alarms, todos: st.todos };
 
   switch (name) {
     case "getAthleteSnapshot":
@@ -76,6 +76,25 @@ export function executeCoachTool(name: CoachToolName | string, input: Record<str
       const s = useStore.getState();
       const stats = habitStats(habit, s.habitLogs, monthDates(asOf), asOf);
       return { saved: true, habit_title: habit.title, date, completed, current_streak: stats.currentStreak, month_pct: Math.round(stats.pct * 100) };
+    }
+
+    case "addTodo": {
+      const time = typeof input.time === "string" && /^\d{1,2}:\d{2}$/.test(input.time) ? input.time.padStart(5, "0") : null;
+      const row = st.addTodo({
+        title: String(input.title).trim(),
+        date: (input.date as string) || asOf,
+        due_time: time,
+        remind: time ? input.remind !== false : false,
+      });
+      return { saved: true, id: row.id, title: row.title, date: row.date, time: row.due_time, remind: row.remind };
+    }
+
+    case "setAlarm": {
+      const time = String(input.time ?? "");
+      if (!/^\d{1,2}:\d{2}$/.test(time)) return { saved: false, error: "Time must be HH:MM" };
+      const days = Array.isArray(input.days) ? (input.days as number[]).filter((d) => d >= 0 && d <= 6) : [];
+      const row = st.addAlarm({ label: String(input.label).trim() || "Alarm", time: time.padStart(5, "0"), days });
+      return { saved: true, id: row.id, label: row.label, time: row.time, days: row.days };
     }
 
     case "generatePhysioBrief":

@@ -1,5 +1,6 @@
 "use client";
 import { useUI } from "@/lib/ui";
+import { AlarmSheet } from "./alarm-sheet";
 import { CheckinSheet } from "./checkin-sheet";
 import { NoteSheet } from "./note-sheet";
 import { PainSheet } from "./pain-sheet";
@@ -16,6 +17,7 @@ export function Sheets() {
       <PainSheet open={sheet === "pain"} onClose={close} />
       <NoteSheet open={sheet === "note"} onClose={close} />
       <ProfileSheet open={sheet === "profile"} onClose={close} />
+      <AlarmSheet open={sheet === "alarm"} onClose={close} />
     </>
   );
 }

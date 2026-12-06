@@ -1,19 +1,23 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { Activity, CalendarCheck2, MessageCircle, PersonStanding, Sun } from "lucide-react";
+import { Activity, CalendarClock, MessageCircle, PersonStanding, Sun } from "@/components/ui/icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CoachDrawer } from "@/components/coach/coach-drawer";
 import { CoachProvider } from "@/components/coach/coach-provider";
+import { RingingOverlay, useReminderEngine } from "@/components/plan/reminder-engine";
+import { ThemeSwitch } from "@/components/theme-toggle";
 import { Sheets } from "@/components/sheets/sheets";
+import { PlanChip } from "@/components/billing/plan-chip";
+import { useBilling } from "@/lib/billing";
 import { SPRING, cn } from "@/lib/cn";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 
-const NAV = [
+const NAV: Array<{ href: string; label: string; icon: typeof Sun; also?: string }> = [
   { href: "/", label: "Today", icon: Sun },
-  { href: "/habits", label: "Habits", icon: CalendarCheck2 },
+  { href: "/plan", label: "Plan", icon: CalendarClock, also: "/habits" },
   { href: "/training", label: "Training", icon: Activity },
   { href: "/body", label: "Body", icon: PersonStanding },
   { href: "/coach", label: "Coach", icon: MessageCircle },
@@ -26,6 +30,7 @@ function useHydrated() {
     if (useStore.persist.hasHydrated()) done();
     const unsub = useStore.persist.onFinishHydration(done);
     void useStore.getState().init();
+    void useBilling.getState().load();
     return unsub;
   }, []);
   return h;
@@ -35,10 +40,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const hydrated = useHydrated();
   const setCoach = useUI((s) => s.setCoach);
-  const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href) || NAV.some((n) => n.href === href && n.also && path.startsWith(n.also)));
 
   return (
     <CoachProvider>
+      {hydrated && <ReminderEngine />}
       <div className="min-h-dvh md:pl-[232px]">
         {/* Desktop rail */}
         <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-[232px] flex-col border-r border-line bg-canvas px-4 py-6 md:flex">
@@ -58,8 +64,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
-          <div className="mt-auto px-3 text-xs leading-relaxed text-ink-3">
-            <StorageNote />
+          <div className="mt-auto space-y-4 px-3">
+            <PlanChip />
+            <ThemeSwitch />
+            <p className="text-xs leading-relaxed text-ink-3"><StorageNote /></p>
           </div>
         </aside>
 
@@ -72,7 +80,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <button
             onClick={() => setCoach(true)}
             aria-label="Ask Coach"
-            className="no-print fixed bottom-[calc(80px+env(safe-area-inset-bottom))] right-4 z-30 flex size-12 items-center justify-center gap-2.5 rounded-full bg-ink md:size-auto md:h-12 md:justify-start md:pl-4 md:pr-5 text-sm font-medium text-white shadow-[0_10px_30px_-10px_rgba(20,20,19,0.5)] transition-transform hover:scale-[1.02] md:bottom-8 md:right-8"
+            className="no-print fixed bottom-[calc(80px+env(safe-area-inset-bottom))] right-4 z-30 flex size-12 items-center justify-center gap-2.5 rounded-full bg-ink md:size-auto md:h-12 md:justify-start md:pl-4 md:pr-5 text-sm font-medium text-on-ink shadow-[0_10px_30px_-10px_rgba(20,20,19,0.5)] transition-transform hover:scale-[1.02] md:bottom-8 md:right-8"
           >
             <span className="ai-pulse grid size-2.5 place-items-center"><span className="relative size-2.5 rounded-full bg-accent" /></span>
             <span className="hidden md:inline">Ask Coach</span>
@@ -98,21 +106,27 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
         {hydrated && <Sheets />}
         {hydrated && <CoachDrawer />}
+        <RingingOverlay />
         <Toast />
       </div>
     </CoachProvider>
   );
 }
 
+function ReminderEngine() {
+  useReminderEngine();
+  return null;
+}
+
 export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn("flex items-center gap-2", className)}>
       <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden>
-        <rect x="1" y="12" width="4" height="9" rx="1" fill="#141413" />
-        <rect x="9" y="6" width="4" height="15" rx="1" fill="#141413" />
-        <rect x="17" y="1" width="4" height="20" rx="1" fill="#F95700" />
+        <rect x="1" y="12" width="4" height="9" rx="1" fill="var(--color-ink)" />
+        <rect x="9" y="6" width="4" height="15" rx="1" fill="var(--color-ink)" />
+        <rect x="17" y="1" width="4" height="20" rx="1" fill="var(--color-accent)" />
       </svg>
-      <span className="serif text-[26px] leading-none">Cadence</span>
+      <span className="display text-[22px] leading-none">Cadence</span>
     </span>
   );
 }
@@ -129,7 +143,7 @@ function Toast() {
       <AnimatePresence>
         {toast && (
           <motion.div key={toast.id} initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -20, opacity: 0 }} transition={SPRING}
-            className="rounded-full bg-ink px-4 py-2.5 text-sm font-medium text-white shadow-lg">
+            className="rounded-full bg-ink px-4 py-2.5 text-sm font-medium text-on-ink shadow-lg">
             {toast.text}
           </motion.div>
         )}

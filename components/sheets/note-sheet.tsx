@@ -25,7 +25,7 @@ export function NoteSheet({ open, onClose }: { open: boolean; onClose: () => voi
           {TAGS.map((t) => (
             <button key={t} type="button" aria-pressed={tags.includes(t)}
               onClick={() => setTags((s) => (s.includes(t) ? s.filter((x) => x !== t) : [...s, t]))}
-              className={cn("h-8 rounded-full border px-3 text-[13px]", tags.includes(t) ? "border-ink bg-ink text-white" : "border-line bg-card text-ink-2 hover:text-ink")}>
+              className={cn("h-8 rounded-full border px-3 text-[13px]", tags.includes(t) ? "border-ink bg-ink text-on-ink" : "border-line bg-card text-ink-2 hover:text-ink")}>
               {t}
             </button>
           ))}

@@ -58,7 +58,7 @@ export function LoadChart({ points, height = 280 }: { points: LoadPoint[]; heigh
             <rect x={pad.l + slot * i} y={pad.t} width={slot} height={ih} fill="transparent" />
             {p.load > 0 && (
               <rect x={x(i) - bw / 2} y={yL(p.load)} width={bw} height={yL(0) - yL(p.load)} rx={Math.min(4, bw / 3)}
-                fill={p.highlight ? "var(--color-accent)" : hover === i ? "var(--color-ink)" : "#cfcbc3"} />
+                fill={p.highlight ? "var(--color-accent)" : hover === i ? "var(--color-ink)" : "var(--color-bar)"} />
             )}
             {i % labelEvery === 0 || i === points.length - 1 ? (
               <text x={x(i)} y={H - pad.b + 16} textAnchor="middle" fontSize={10} fill={p.highlight ? "var(--color-ink)" : "var(--color-ink-2)"}>{p.label}</text>
@@ -71,14 +71,14 @@ export function LoadChart({ points, height = 280 }: { points: LoadPoint[]; heigh
         ))}
       </svg>
       {h && hover !== null && (
-        <div className="pointer-events-none absolute top-1 z-10 rounded-[10px] bg-ink px-3 py-2 text-[12px] text-white shadow-lg"
+        <div className="pointer-events-none absolute top-1 z-10 rounded-[10px] bg-ink px-3 py-2 text-[12px] text-on-ink shadow-lg"
           style={{ left: Math.min(Math.max(0, x(hover) - 70), W - 150) }}>
-          <div className="text-white/60">{h.sub ?? h.label}</div>
+          <div className="opacity-60">{h.sub ?? h.label}</div>
           <div className="num mt-0.5">{h.load} AU, ACWR {h.acwr?.toFixed(2) ?? "n/a"}</div>
         </div>
       )}
       <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 pl-11 text-[12px] text-ink-2">
-        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-[#cfcbc3]" />Load (AU)</span>
+        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-bar" />Load (AU)</span>
         <span className="flex items-center gap-1.5"><span className="h-[2px] w-4 bg-ink" />Workload ratio</span>
         <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-go-soft ring-1 ring-go/30" />Sweet spot 0.8–1.3</span>
       </div>

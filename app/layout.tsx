@@ -1,19 +1,30 @@
 import type { Metadata, Viewport } from "next";
-import { GeistSans } from "geist/font/sans";
-import { GeistMono } from "geist/font/mono";
+import { ThemeProvider } from "next-themes";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Cadence: your athlete log",
-  description: "A 60-second daily tracker for readiness, training load, habits and pain, with a coach that knows your history.",
+  title: "Cadence: your athlete day",
+  description: "Readiness, training load, habits, pain, alarms and to-dos in one place, with a coach that knows your history.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Cadence", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#F9F8F6", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F9F8F6" },
+    { media: "(prefers-color-scheme: dark)", color: "#121211" },
+  ],
+  width: "device-width", initialScale: 1, viewportFit: "cover",
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
-      <body className="antialiased">{children}</body>
+    <html lang="en" suppressHydrationWarning>
+      <body className="antialiased">
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          {children}
+        </ThemeProvider>
+      </body>
     </html>
   );
 }

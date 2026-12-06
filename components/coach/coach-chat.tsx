@@ -1,6 +1,8 @@
 "use client";
+import { Mascot } from "@/components/mascot";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, Mic, Square } from "lucide-react";
+import { ArrowUp, Mic, Square } from "@/components/ui/icons";
 import { useEffect, useRef, useState } from "react";
 import { SPRING, cn } from "@/lib/cn";
 import { useCoach, type CoachMessage } from "./coach-provider";
@@ -9,7 +11,7 @@ import { ToolCard } from "./tool-cards";
 const SUGGESTIONS = [
   "How's my readiness today?",
   "Did 75 min football, felt like an 8, left hamstring tightened up near the end",
-  "Mark mobility done",
+  "Remind me to ice my hamstring at 8pm",
   "Prepare a brief for my physio",
 ];
 
@@ -54,7 +56,7 @@ function useSpeech(onText: (t: string, final: boolean) => void) {
 }
 
 export function CoachChat({ compact }: { compact?: boolean }) {
-  const { messages, send, busy, online, error } = useCoach();
+  const { messages, send, busy, online, locked, error } = useCoach();
   const [input, setInput] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -75,7 +77,8 @@ export function CoachChat({ compact }: { compact?: boolean }) {
       <div ref={scroller} className={cn("min-h-0 flex-1 overflow-y-auto", compact ? "-mx-1 px-1" : "")} aria-live="polite">
         {messages.length === 0 ? (
           <div className="flex h-full flex-col justify-end pb-4">
-            <p className="serif text-[26px] leading-snug text-ink">Tell me what you did, or ask how you&apos;re tracking.</p>
+            <Mascot pose="wave" size={compact ? 84 : 112} className="-ml-2 mb-2" title="Kip, your coach" />
+            <p className="display text-[26px] leading-snug text-ink">Tell me what you did, or ask how you&apos;re tracking.</p>
             <p className="mt-2 max-w-[52ch] text-sm leading-relaxed text-ink-2">
               I read your check-ins, sessions, habits and pain log before answering, and I can log entries for you. I won&apos;t diagnose injuries; I&apos;ll tell you when it&apos;s time to see a physio.
             </p>
@@ -115,14 +118,16 @@ export function CoachChat({ compact }: { compact?: boolean }) {
         />
         <div className="flex items-center justify-between">
           <span className="px-2 text-[11px] text-ink-3">
-            {online === null ? "" : online ? "Claude, with your history" : "On-device coach. Add ANTHROPIC_API_KEY for full Claude"}
+            {online === null ? "" : online ? "Coach AI, with your history" : locked
+              ? <Link href="/pricing" className="underline-offset-2 hover:text-ink hover:underline">Quick-log mode. Upgrade for Coach AI</Link>
+              : "Quick-log mode. Add a Gemini or Grok key for Coach AI"}
           </span>
           <div className="flex items-center gap-1.5">
             {speech.supported && (
               <motion.button type="button" whileTap={{ scale: 0.9 }} transition={SPRING}
                 onClick={() => (speech.listening ? speech.stop() : speech.start())}
                 aria-label={speech.listening ? "Stop dictation" : "Dictate"}
-                className={cn("relative grid size-9 place-items-center rounded-full transition-colors", speech.listening ? "bg-accent text-white" : "text-ink-2 hover:bg-black/5 hover:text-ink")}>
+                className={cn("relative grid size-9 place-items-center rounded-full transition-colors", speech.listening ? "bg-accent text-white" : "text-ink-2 hover:bg-ink/5 hover:text-ink")}>
                 {speech.listening && <span className="absolute inset-0 animate-ping rounded-full bg-accent/40" />}
                 {speech.listening ? <Square className="relative size-3.5 fill-current" /> : <Mic className="size-[18px]" />}
               </motion.button>
@@ -143,7 +148,7 @@ function Message({ m }: { m: CoachMessage }) {
     const text = m.parts.map((p) => (p.type === "text" ? (p as { text: string }).text : "")).join("");
     return (
       <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="flex justify-end">
-        <div className="max-w-[85%] rounded-[18px] rounded-br-[6px] bg-ink px-4 py-2.5 text-[15px] leading-relaxed text-white">{text}</div>
+        <div className="max-w-[85%] rounded-[18px] rounded-br-[6px] bg-ink px-4 py-2.5 text-[15px] leading-relaxed text-on-ink">{text}</div>
       </motion.div>
     );
   }

@@ -9,7 +9,7 @@ import { hooperBaseline, HOOPER_FLAG_PCT } from "@/lib/science";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 
-const tone = (v: number) => (v <= 2 ? ZONE_TONE.green.hex : v <= 4 ? "#141413" : v <= 5 ? ZONE_TONE.amber.hex : ZONE_TONE.red.hex);
+const tone = (v: number) => (v <= 2 ? ZONE_TONE.green.hex : v <= 4 ? "var(--color-ink)" : v <= 5 ? ZONE_TONE.amber.hex : ZONE_TONE.red.hex);
 
 export function CheckinSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const checkins = useStore((s) => s.checkins);

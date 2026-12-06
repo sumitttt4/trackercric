@@ -1,5 +1,5 @@
 "use client";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "@/components/ui/icons";
 import { useMemo, useState } from "react";
 import { Leaderboard } from "@/components/habits/leaderboard";
 import { DailyMatrix, PeriodMatrix } from "@/components/habits/matrix";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/controls";
 import { Ring } from "@/components/ui/ring";
 import { fmt, fromISO, monthDates, toISO, today } from "@/lib/dates";
+import { PlanTabs } from "@/components/plan/plan-tabs";
 import { monthlyReflection } from "@/lib/insights";
 import { habitStats, topHabits } from "@/lib/science";
 import { useDataset, useStore } from "@/lib/store";
@@ -43,11 +44,12 @@ export default function HabitsPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="serif text-[44px] leading-none sm:text-[52px]">Habits</h1>
+          <div className="mb-4"><PlanTabs /></div>
+          <h1 className="display text-[44px] leading-none sm:text-[52px]">Habits</h1>
           <div className="mt-3 flex items-center gap-1">
-            <button onClick={() => setMonth(shiftMonth(month, -1))} className="grid size-8 place-items-center rounded-full hover:bg-black/5" aria-label="Previous month"><ChevronLeft className="size-4" /></button>
+            <button onClick={() => setMonth(shiftMonth(month, -1))} className="grid size-8 place-items-center rounded-full hover:bg-ink/5" aria-label="Previous month"><ChevronLeft className="size-4" /></button>
             <span className="min-w-[132px] text-center text-[15px] font-medium">{fmt(month, { month: "long", year: "numeric" })}</span>
-            <button onClick={() => setMonth(shiftMonth(month, 1))} disabled={isCurrent} className="grid size-8 place-items-center rounded-full hover:bg-black/5 disabled:opacity-30" aria-label="Next month"><ChevronRight className="size-4" /></button>
+            <button onClick={() => setMonth(shiftMonth(month, 1))} disabled={isCurrent} className="grid size-8 place-items-center rounded-full hover:bg-ink/5 disabled:opacity-30" aria-label="Next month"><ChevronRight className="size-4" /></button>
           </div>
         </div>
         <div className="flex items-center gap-4">
@@ -77,26 +79,13 @@ export default function HabitsPage() {
             <span className="ai-pulse grid size-2 place-items-center"><span className="relative size-2 rounded-full bg-accent" /></span>
             Monthly reflection
           </div>
-          <p className="serif mt-3 text-[24px] leading-snug">{monthlyReflection(data, asOf)}</p>
-          <ReflectionPrompt key={month} month={month} />
+          <p className="display mt-3 text-[24px] leading-snug">{monthlyReflection(data, asOf)}</p>
         </section>
       </div>
     </div>
   );
 }
 
-function ReflectionPrompt({ month }: { month: ISODate }) {
-  const key = `cadence-reflection-${month.slice(0, 7)}`;
-  const [text, setText] = useState(() => (typeof window === "undefined" ? "" : localStorage.getItem(key) ?? ""));
-  return (
-    <label className="mt-5 block">
-      <span className="text-[13px] text-ink-2">What will you change next month?</span>
-      <textarea value={text} onChange={(e) => { setText(e.target.value); localStorage.setItem(key, e.target.value); }}
-        placeholder="Phone stays in the kitchen until after breakfast."
-        className="mt-2 min-h-20 w-full resize-none rounded-[12px] border border-line bg-card px-3.5 py-3 text-[15px] outline-none placeholder:text-ink-3 focus:border-ink" />
-    </label>
-  );
-}
 
 function AddHabit({ cadence }: { cadence: Cadence }) {
   const add = useStore((s) => s.addHabit);

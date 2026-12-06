@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "framer-motion";
-import { Archive } from "lucide-react";
+import { Archive } from "@/components/ui/icons";
 import { Fragment, useMemo } from "react";
 import { SPRING, cn } from "@/lib/cn";
 import { fmtWeekday, fromISO, today } from "@/lib/dates";

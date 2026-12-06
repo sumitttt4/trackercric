@@ -11,7 +11,7 @@ import type { PainStatus, PainType, Side } from "@/lib/types";
 import { useUI } from "@/lib/ui";
 
 const SIDED = new Set(["shoulder", "biceps", "triceps", "forearm", "elbow", "wrist", "hand", "hip", "glute", "groin", "quad", "hamstring", "knee", "calf", "shin", "achilles", "ankle", "foot", "oblique"]);
-const sevTone = (v: number) => (v >= 6 ? "#DC2626" : v >= 4 ? "#D97706" : "#1F8A5B");
+const sevTone = (v: number) => (v >= 6 ? "var(--color-stop)" : v >= 4 ? "var(--color-watch)" : "var(--color-go)");
 
 export function PainSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const preset = useUI((s) => s.painPart);

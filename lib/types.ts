@@ -84,3 +84,30 @@ export interface LifeNote {
 }
 
 export type Zone = "green" | "amber" | "red";
+
+export type AlarmKind = "wake" | "training" | "hydration" | "recovery" | "sleep" | "custom";
+
+export interface Alarm {
+  id: string;
+  user_id: string;
+  label: string;
+  time: string; // HH:MM, 24h local
+  days: number[]; // 0 = Sunday … 6; empty = one-off (next occurrence)
+  kind: AlarmKind;
+  enabled: boolean;
+  last_fired: ISODate | null;
+  snooze_until: string | null; // ISO timestamp
+  created_at: string;
+}
+
+export interface Todo {
+  id: string;
+  user_id: string;
+  title: string;
+  date: ISODate;
+  due_time: string | null; // HH:MM
+  remind: boolean;
+  done: boolean;
+  notified: boolean;
+  created_at: string;
+}

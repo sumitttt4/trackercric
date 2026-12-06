@@ -1,9 +1,10 @@
 "use client";
-import { ArrowLeft, Printer } from "lucide-react";
+import { ArrowLeft, Printer } from "@/components/ui/icons";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Wordmark } from "@/components/shell/shell";
 import { fmtLong, fmtShort, today } from "@/lib/dates";
+import { useBilling, usePlan } from "@/lib/billing";
 import { physioBrief } from "@/lib/insights";
 import { useDataset, useStore } from "@/lib/store";
 
@@ -12,13 +13,27 @@ export default function ReportPage() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     void useStore.getState().init();
+    void useBilling.getState().load();
     if (useStore.persist.hasHydrated()) setReady(true);
     return useStore.persist.onFinishHydration(() => setReady(true));
   }, []);
   const data = useDataset();
+  const plan = usePlan();
   const t = today();
   const b = useMemo(() => physioBrief(data, t), [data, t]);
   if (!ready) return null;
+  if (!plan.pro) {
+    return (
+      <div className="mx-auto max-w-[560px] px-6 py-24 text-center">
+        <h1 className="display text-[34px] leading-tight">The physio report is on Pro</h1>
+        <p className="mt-3 text-[15px] text-ink-2">It turns your pain log, sleep and load into one page your physio can read in a minute. Your logs stay free on Basic.</p>
+        <div className="mt-6 flex justify-center gap-3">
+          <Link href="/body" className="inline-flex h-11 items-center rounded-full border border-line px-5 text-[14px] font-semibold">Back to body map</Link>
+          <Link href="/pricing" className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-[14px] font-semibold text-on-ink">See Pro</Link>
+        </div>
+      </div>
+    );
+  }
   const maxLoad = Math.max(1, ...b.weekly_load_au.map((w) => w.load));
 
   return (
@@ -30,10 +45,10 @@ export default function ReportPage() {
         </button>
       </div>
 
-      <article className="mx-auto mb-12 max-w-[800px] bg-white px-10 py-10 text-[13px] leading-relaxed shadow-[0_1px_0_#E7E5E0,0_20px_60px_-30px_rgba(20,20,19,0.25)] print:mb-0 print:max-w-none print:px-0 print:py-0 print:shadow-none sm:rounded-[6px]">
+      <article className="mx-auto mb-12 paper max-w-[800px] bg-white px-10 py-10 text-[13px] leading-relaxed shadow-[0_1px_0_var(--color-line),0_20px_60px_-30px_rgba(20,20,19,0.25)] print:mb-0 print:max-w-none print:px-0 print:py-0 print:shadow-none sm:rounded-[6px]">
         <header className="flex items-start justify-between border-b border-ink pb-4">
           <div>
-            <h1 className="serif text-[34px] leading-none">Physio summary</h1>
+            <h1 className="display text-[34px] leading-none">Physio summary</h1>
             <p className="mt-2 text-ink-2">{b.athlete}, {b.sport}. Period {b.period}. Prepared {fmtLong(t)}.</p>
           </div>
           <Wordmark className="scale-75 origin-top-right" />

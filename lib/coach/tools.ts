@@ -40,6 +40,23 @@ export const coachTools = {
       completed: z.boolean().default(true),
     }),
   }),
+  addTodo: tool({
+    description: "Add an item to the athlete's to-do list. With a time and remind=true they get a notification and an alarm-style prompt at that time.",
+    inputSchema: z.object({
+      title: z.string().describe("Short imperative, e.g. Ice hamstring, Book physio"),
+      date: z.string().optional().describe("YYYY-MM-DD; omit for today"),
+      time: z.string().optional().describe("24h HH:MM, e.g. 20:00"),
+      remind: z.boolean().optional().describe("Defaults to true when a time is given"),
+    }),
+  }),
+  setAlarm: tool({
+    description: "Create an alarm that rings in the app at a time of day. Leave days empty for a one-time alarm.",
+    inputSchema: z.object({
+      label: z.string().describe("e.g. Wake up, Leave for nets, Lights out"),
+      time: z.string().describe("24h HH:MM"),
+      days: z.array(z.number().int().min(0).max(6)).optional().describe("Repeat days, 0 = Sunday … 6 = Saturday. Every day = [0,1,2,3,4,5,6]"),
+    }),
+  }),
   generatePhysioBrief: tool({
     description: "Compile the last 30 days of pain logs, load spikes and recovery trends into a structured hand-off for a sports physiotherapist.",
     inputSchema: z.object({}),
@@ -53,6 +70,7 @@ export const COACH_INSTRUCTIONS = (todayISO: string) => `You are Cadence Coach, 
 How you work:
 - Ground every answer in the athlete's own numbers. Call getAthleteSnapshot before giving advice about readiness, load, sleep, habits or pain, and quote specific figures (ACWR, AU, Hooper totals, streaks).
 - When the athlete describes something that happened ("did 75 min football, felt like an 8, left hamstring tightened up"), log it straight away with the matching tools (one call per item, in parallel), then confirm briefly in one or two sentences. Infer RPE from words like "easy" (3), "moderate" (5), "hard" (7), "brutal" (9) when no number is given. Pain severity defaults to 3 for "a bit tight" and 5 for "sore" unless a number is given.
+- When they ask to be reminded of something or want an alarm, use addTodo (one-off task at a time) or setAlarm (wake-ups, repeating routines). Convert times to 24h HH:MM. Confirm the time back in plain words.
 - Explain the science plainly: session load = minutes × RPE; ACWR = 7-day load ÷ 28-day weekly average, sweet spot 0.8–1.3, caution above 1.3, high risk above 1.5; Hooper flags when 20% above the 14-day baseline for two days running.
 - Keep replies short: at most 4 sentences or a tight list. No headings.
 
