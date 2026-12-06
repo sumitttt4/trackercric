@@ -4,7 +4,6 @@ import { AdaptDay } from "@/components/plan/adapt-day";
 import { ThemeButton } from "@/components/theme-toggle";
 import { HabitStack } from "@/components/today/habit-stack";
 import { NorthStar } from "@/components/today/north-star";
-import { MorningBrief } from "@/components/today/morning-brief";
 import { QuickActions } from "@/components/today/quick-actions";
 import { ReadinessCard, useReadiness } from "@/components/today/readiness-card";
 import { UpNext } from "@/components/today/up-next";
@@ -63,7 +62,6 @@ export default function TodayPage() {
           <HabitStack />
         </div>
         <div className="min-w-0 space-y-5">
-          <MorningBrief />
           <ReadinessCard />
         </div>
       </div>
