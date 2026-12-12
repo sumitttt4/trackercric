@@ -30,6 +30,8 @@ interface State extends Dataset {
   setPainStatus: (bodyPart: string, status: PainLog["status"]) => PainLog | null;
   toggleHabit: (habitId: string, date: ISODate, completed?: boolean) => boolean;
   addHabit: (h: Pick<Habit, "title" | "cadence" | "category"> & { target_per_month?: number }) => Habit;
+  /** Drop the sample data and start with just these habits. Keeps the profile. */
+  startFresh: (habits: Array<Pick<Habit, "title" | "category">>) => Promise<void>;
   updateHabit: (id: string, patch: Partial<Pick<Habit, "title" | "category" | "target_per_month">>) => void;
   archiveHabit: (id: string) => void;
   addNote: (content: string, tags?: string[], date?: ISODate) => LifeNote;
@@ -84,6 +86,10 @@ export const useStore = create<State>()(
 
       resetDemo() {
         const d = buildSeed(get().profile.id, today());
+        // The demo replaces the data, not the athlete's age or their parent's agreement.
+        const p = get().profile;
+        d.profile = { ...d.profile, full_name: p.full_name, birth_year: p.birth_year, guardian_name: p.guardian_name, guardian_contact: p.guardian_contact,
+          guardian_consent_at: p.guardian_consent_at, coach_ai_allowed: p.coach_ai_allowed };
         set(d);
         if (get().mode === "supabase") void remoteSeed(d);
       },
@@ -166,6 +172,17 @@ export const useStore = create<State>()(
         set({ habits: [...get().habits, row] });
         void remoteUpsert("habits", row);
         return row;
+      },
+
+      async startFresh(list) {
+        const uidNow = get().profile.id;
+        if (get().mode === "supabase") {
+          // Logs go with their parents (on delete cascade); the rest are cleared by owner. Wait, so the new habits aren't deleted too.
+          await Promise.all((["habits", "daily_checkins", "training_sessions", "pain_logs", "life_notes", "todos", "day_blocks", "goals"] as const)
+            .map((t) => remoteDelete(t, { user_id: uidNow })));
+        }
+        set({ checkins: [], habits: [], habitLogs: [], sessions: [], pain: [], notes: [], blocks: [], blockLogs: [], goals: [], milestones: [], todos: [] });
+        for (const h of list) get().addHabit({ title: h.title, category: h.category, cadence: "daily", target_per_month: 25 });
       },
 
       updateHabit(id, patch) {

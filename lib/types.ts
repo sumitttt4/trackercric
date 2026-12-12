@@ -10,6 +10,17 @@ export interface Profile {
   sleep_target_hours: number | null;
   timezone: string | null; // IANA, so the server can time push alerts
   body_weight_kg: number | null; // for gram-per-kg fuelling targets
+  /** Simple mode: check-in, habits and training only, two reminders a day. On by default. */
+  simple_mode?: boolean;
+  birth_year?: number | null;
+  /** Under-18s: who agreed, how to reach them and when. */
+  guardian_name?: string | null;
+  guardian_contact?: string | null;
+  guardian_consent_at?: string | null;
+  /** For under-18s the AI coach is off until a parent turns it on. */
+  coach_ai_allowed?: boolean | null;
+  reminder_morning?: string | null; // HH:MM, null = off
+  reminder_evening?: string | null;
   created_at: string;
 }
 
@@ -28,7 +39,7 @@ export interface DailyCheckin {
 }
 
 export type Cadence = "daily" | "weekly" | "monthly";
-export type HabitCategory = "hydration" | "nutrition" | "mobility" | "recovery" | "mindset" | "training";
+export type HabitCategory = "hydration" | "nutrition" | "mobility" | "recovery" | "mindset" | "training" | "school" | "sleep";
 
 export interface Habit {
   id: string;

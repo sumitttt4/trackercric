@@ -2,9 +2,18 @@
 import { RotateCcw } from "@/components/ui/icons";
 import { CoachChat } from "@/components/coach/coach-chat";
 import { useCoach } from "@/components/coach/coach-provider";
+import { prefs } from "@/lib/prefs";
+import { useStore } from "@/lib/store";
 
 export default function CoachPage() {
   const { messages, reset } = useCoach();
+  const allowed = useStore((s) => prefs(s.profile).coachAllowed);
+  if (!allowed) return (
+    <div className="mx-auto max-w-md pt-10 text-center">
+      <h1 className="display text-[34px] leading-tight">Coach is off</h1>
+      <p className="mt-3 text-[15px] text-ink-2">A parent or guardian can turn on the AI coach in Profile. Until then, talk to your coach or physio about training and injuries.</p>
+    </div>
+  );
   return (
     <div className="mx-auto flex h-[calc(100dvh-170px)] max-w-[760px] flex-col md:h-[calc(100dvh-104px)]">
       <header className="flex items-end justify-between gap-4 pb-4">

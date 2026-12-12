@@ -69,6 +69,8 @@ export async function remoteLoad(userId: string): Promise<Dataset | null> {
     q("day_blocks"), q("day_block_logs"), q("goals"), sb.from("goal_milestones").select("*"), // milestones: RLS scopes them through goals
   ]);
   const hm = (t: string | null) => (t ? String(t).slice(0, 5) : null);
+  profile.reminder_morning = hm(profile.reminder_morning);
+  profile.reminder_evening = hm(profile.reminder_evening);
   return {
     profile,
     checkins: c.data ?? [],

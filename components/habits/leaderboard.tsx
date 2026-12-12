@@ -7,7 +7,7 @@ import type { HabitStats } from "@/lib/science";
 export function Leaderboard({ stats }: { stats: HabitStats[] }) {
   return (
     <section className="panel p-5">
-      <PanelHeader title="Top 10 habits" sub="Daily habits, ranked by completion this month, then longest streak" />
+      <PanelHeader title="Top habits" sub="Daily habits, ranked by completion this month, then longest streak" />
       <ol className="mt-4 space-y-3">
         {stats.map((s, i) => (
           <motion.li layout transition={SPRING} key={s.habit.id} className="grid grid-cols-[22px_1fr_auto] items-center gap-x-3 gap-y-1">

@@ -11,7 +11,8 @@ import { dueTodos } from "@/lib/reminders";
 import { CATEGORY, SNOOZE_MIN, dueBlocks } from "@/lib/schedule";
 import { useStore } from "@/lib/store";
 import { fmtTime, toMinutes } from "@/lib/time";
-import { syncNativeAlarms } from "@/lib/native-alarms";
+import { isNativeApp, syncNativeAlarms } from "@/lib/native-alarms";
+import { prefs } from "@/lib/prefs";
 import { useUI } from "@/lib/ui";
 
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -30,6 +31,28 @@ export function blockAction(action: "done" | "snooze" | "shift", blockId: string
   }
 }
 
+/**
+ * Simple mode on the web: a gentle notification at the morning and evening times, only if that part
+ * of the day isn't done yet. No ringing screen. (The Android app schedules these natively instead.)
+ */
+function simpleReminders(st: ReturnType<typeof useStore.getState>, pf: ReturnType<typeof prefs>, now: Date, date: string) {
+  if (isNativeApp()) return;
+  const mins = now.getHours() * 60 + now.getMinutes();
+  const due = (at: string | null) => at !== null && mins >= toMinutes(at) && mins - toMinutes(at) < 60;
+  const once = (key: string, fn: () => void) => {
+    const k = `cadence-reminded-${key}-${date}`;
+    if (localStorage.getItem(k)) return;
+    localStorage.setItem(k, "1");
+    fn();
+  };
+  if (due(pf.morning) && !st.checkins.some((c) => c.date === date))
+    once("morning", () => void showNotification("Morning check-in", "30 seconds: how did you sleep, how do you feel?", "simple-morning", "/today"));
+  const daily = st.habits.filter((h) => !h.archived && h.cadence === "daily");
+  const left = daily.filter((h) => !st.habitLogs.some((l) => l.habit_id === h.id && l.date === date && l.completed)).length;
+  if (due(pf.evening) && left > 0)
+    once("evening", () => void showNotification("Tick off today", `${left} habit${left === 1 ? "" : "s"} left, about 2 minutes.`, "simple-evening", "/today"));
+}
+
 /** Checks every 10 s (and whenever the app comes back into view) for blocks and timed to-dos that are due. */
 export function useReminderEngine() {
   useEffect(() => {
@@ -43,6 +66,8 @@ export function useReminderEngine() {
       const date = toISO(now);
       const st = useStore.getState();
       const ui = useUI.getState();
+      const pf = prefs(st.profile);
+      if (pf.simple) return simpleReminders(st, pf, now, date);
       const { ring, silenced } = dueBlocks(st.blocks, st.blockLogs, st.habitLogs, now);
       for (const p of silenced) st.setBlockLog(p.block.id, date, { notified_at: now.toISOString() });
       for (const p of ring) {
@@ -79,7 +104,11 @@ export function useReminderEngine() {
 
   // Android app: keep the phone's scheduled alarms in step with the timeline.
   const blocks = useStore((s) => s.blocks);
-  useEffect(() => { void syncNativeAlarms(blocks); }, [blocks]);
+  const profile = useStore((s) => s.profile);
+  const pf = prefs(profile);
+  useEffect(() => {
+    void syncNativeAlarms(blocks, pf.simple ? { morning: pf.morning, evening: pf.evening } : null);
+  }, [blocks, pf.simple, pf.morning, pf.evening]);
 
   const ringing = useUI((s) => s.ringing);
   useEffect(() => {

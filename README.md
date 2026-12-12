@@ -31,6 +31,18 @@ To take payments, create a monthly subscription product in Dodo Payments priced 
 
 With Supabase, the plan is stored in the `billing` table: the trial starts when the account is created, only the webhook (with `SUPABASE_SERVICE_ROLE_KEY`) can change it, and `/api/chat` and `/api/brief` refuse non-Pro accounts on the server. Without Supabase there are no accounts, so the plan lives in the browser and the gate is client-side only. That's fine for a demo, but use Supabase for real billing.
 
+## Simple mode and under-18 athletes
+
+Cadence is built mostly for school-age athletes, so the app starts in **Simple mode**: about 10 minutes a day.
+
+- **Today** is three steps (morning check-in, tick today's habits, log training or mark a rest day), then "All done for today".
+- **Two reminders a day**, morning and evening (times in Profile). Timeline alarms are off in Simple mode; the Android app schedules the two reminders on the phone.
+- **Readiness in plain words**: "Go hard", "Go easy" or "Rest today".
+- **Welcome screen**: name and year of birth. Under-13s can't continue. For 13 to 17, a parent or guardian gives their name, phone or email and agrees before anything is saved, and decides whether the AI coach is on (off by default). New athletes pick 3 to 6 starter habits (sport and school) instead of keeping the sample data.
+- Turn Simple mode off in Profile for the full app: timeline, training load, body map and goals.
+
+Run `supabase/migrations/20261212000000_simple_mode_guardian.sql` to add these settings to `profiles`.
+
 ## Your day, alarms and goals
 
 Plan is one vertical timeline from 5:00 to 23:00. Each block (wake, fuel, training, hydration, recovery, mindset, sleep) has a start, a length, repeat days and an optional alarm, so the timeline and the alarms are the same schedule. Tap an empty slot to add a block; tick a block to finish it, which also ticks a linked habit. A block set to "only if not done yet" stays quiet when its habit is already ticked. The sleep card turns wake time and a sleep target into lights-out and moves the wind-down alarm to 45 minutes before it. On an amber or red morning, "Adapt my day" turns the training still ahead into mobility and recovery for today only.

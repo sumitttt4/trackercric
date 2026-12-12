@@ -8,7 +8,19 @@ import { habitStats } from "@/lib/science";
 import { useStore } from "@/lib/store";
 import type { Habit, HabitCategory, ISODate } from "@/lib/types";
 
-export const HABIT_CATEGORIES: HabitCategory[] = ["hydration", "nutrition", "mobility", "recovery", "mindset", "training"];
+export const HABIT_CATEGORIES: HabitCategory[] = ["training", "school", "sleep", "nutrition", "hydration", "mobility", "recovery", "mindset"];
+
+/** Starter habits for school-age athletes: sport and school side by side, like the paper tracker. */
+export const STARTER_HABITS: Array<{ title: string; category: HabitCategory }> = [
+  { title: "Sleep 8+ hours", category: "sleep" },
+  { title: "Drink 2 litres of water", category: "hydration" },
+  { title: "Stretch for 10 minutes", category: "mobility" },
+  { title: "Eat fruit or veg at lunch", category: "nutrition" },
+  { title: "Finish homework", category: "school" },
+  { title: "Review class notes", category: "school" },
+  { title: "No phone an hour before bed", category: "sleep" },
+  { title: "Pack kit bag the night before", category: "training" },
+];
 export const catLabel = (c: HabitCategory | null) => (c ? c[0].toUpperCase() + c.slice(1) : "Other");
 
 const WEEKS = [[1, 7], [8, 14], [15, 21], [22, 28], [29, 31]] as const;
@@ -75,14 +87,14 @@ export function HabitTracker({ habits, dates }: { habits: Habit[]; dates: ISODat
             {habits.map((h) => {
               const s = habitStats(h, logs, dates, t);
               const goal = h.target_per_month || dates.length;
-              const p = Math.min(100, pct(s.done, goal));
+              const p = pct(s.done, goal); // can pass 100%: beating the goal counts
               return (
                 <Fragment key={h.id}>
                   <tr>
                     <td className="sticky left-0 z-10 border-t border-line bg-card py-2 pl-3.5 pr-2 sm:pl-4 xl:min-w-[200px] xl:max-w-[240px]">
                       <button onClick={() => setEditing(editing === h.id ? null : h.id)} className="block w-full text-left" aria-expanded={editing === h.id}>
                         <span className="line-clamp-2 text-[13px] leading-snug text-ink">{h.title}</span>
-                        <span className="num mt-0.5 block text-[11px] text-ink-2 lg:hidden">{s.done} / {goal} · {p}%</span>
+                        <span className={cn("num mt-0.5 block text-[11px] lg:hidden", p >= 100 ? "font-semibold text-accent" : "text-ink-2")}>{s.done} / {goal} · {p}%</span>
                       </button>
                     </td>
                     {weeks.map((w, wi) => w.map((d, di) => {
@@ -103,8 +115,8 @@ export function HabitTracker({ habits, dates }: { habits: Habit[]; dates: ISODat
                     <td className="hidden border-t border-line py-2 pl-3 pr-4 lg:table-cell">
                       <div className="num text-right text-[13px]">{s.done} / {goal}</div>
                       <div className="mt-1 flex items-center gap-2">
-                        <div className="h-1.5 w-16 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-accent" style={{ width: `${p}%` }} /></div>
-                        <span className="num w-8 text-right text-[11px] text-ink-2">{p}%</span>
+                        <div className="h-1.5 w-16 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, p)}%` }} /></div>
+                        <span className={cn("num w-9 text-right text-[11px]", p >= 100 ? "font-semibold text-accent" : "text-ink-2")}>{p}%</span>
                       </div>
                     </td>
                   </tr>
@@ -126,6 +138,10 @@ export function HabitTracker({ habits, dates }: { habits: Habit[]; dates: ISODat
           </tbody>
         </table>
       </div>
+      {(() => {
+        const over = habits.filter((h) => habitStats(h, logs, dates, t).done >= (h.target_per_month || dates.length)).length;
+        return over > 0 ? <p className="text-[14px] font-medium text-accent">Goal reached on {over} habit{over === 1 ? "" : "s"} this month. Keep going!</p> : null;
+      })()}
       <p className="text-[12px] text-ink-3">Tap a box to tick it off. Tap a habit to change its name, category or monthly goal.</p>
     </div>
   );

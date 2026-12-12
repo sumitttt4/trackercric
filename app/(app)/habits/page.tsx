@@ -3,7 +3,9 @@ import { ChevronLeft, ChevronRight, Plus } from "@/components/ui/icons";
 import { useMemo, useState } from "react";
 import { Leaderboard } from "@/components/habits/leaderboard";
 import { PeriodMatrix } from "@/components/habits/matrix";
-import { HABIT_CATEGORIES, HabitTracker, catLabel, monthWeeks } from "@/components/habits/tracker";
+import { HABIT_CATEGORIES, HabitTracker, STARTER_HABITS, catLabel, monthWeeks } from "@/components/habits/tracker";
+import { cn } from "@/lib/cn";
+import { prefs } from "@/lib/prefs";
 import { Button } from "@/components/ui/button";
 import { Ring } from "@/components/ui/ring";
 import { fmt, fromISO, monthDates, toISO, today } from "@/lib/dates";
@@ -39,11 +41,27 @@ export default function HabitsPage() {
   const daily = active.filter((h) => h.cadence === "daily");
   const weekPeriods = useMemo(() => monthWeeks(dates).map((w, i) => ({ label: `Week ${i + 1}`, dates: w })), [dates]);
   const pctAll = possible ? Math.round((done / possible) * 100) : 0;
+  const simple = useStore((s) => prefs(s.profile).simple);
+  const affirmation = useStore((s) => s.profile.affirmation_text);
+
+  // The year at a glance: daily-habit completion for each month so far.
+  const year = useMemo(() => {
+    const y = fromISO(month).getFullYear();
+    return Array.from({ length: 12 }, (_, i) => {
+      const m = toISO(new Date(y, i, 1));
+      if (m > t) return { m, pct: null as number | null };
+      const md = monthDates(m);
+      if (!data.habitLogs.some((l) => l.date >= md[0] && l.date <= md.at(-1)!)) return { m, pct: null }; // not tracking yet
+      const st = data.habits.filter((h) => !h.archived && h.cadence === "daily").map((h) => habitStats(h, data.habitLogs, md, t < md.at(-1)! ? t : md.at(-1)!));
+      const pos = st.reduce((a, x) => a + x.possible, 0);
+      return { m, pct: pos ? Math.round((st.reduce((a, x) => a + x.done, 0) / pos) * 100) : null };
+    });
+  }, [month, data.habits, data.habitLogs, t]);
 
   return (
     <div className="space-y-6">
       <header>
-        <div className="mb-4"><PlanTabs /></div>
+        {!simple && <div className="mb-4"><PlanTabs /></div>}
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
             <h1 className="display text-[36px] leading-none sm:text-[52px]">Habits</h1>
@@ -64,6 +82,8 @@ export default function HabitsPage() {
           </div>
         </div>
       </header>
+
+      {affirmation && <p className="-mt-2 text-[15px] italic text-ink-2">I am… {affirmation.replace(/^I am\s*/i, "")}</p>}
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -88,6 +108,19 @@ export default function HabitsPage() {
         </section>
       )}
 
+      <section className="space-y-3">
+        <h2 className="text-[17px] font-semibold">This year</h2>
+        <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-12">
+          {year.map(({ m, pct }) => (
+            <button key={m} onClick={() => pct !== null && setMonth(m)} disabled={pct === null}
+              className={cn("rounded-[12px] border px-1 py-2 text-center", m === month ? "border-ink" : "border-line", pct === null ? "bg-transparent" : "bg-card")}>
+              <span className="block text-[11px] text-ink-2">{fmt(m, { month: "short" })}</span>
+              <span className={cn("num block text-[14px] font-semibold", pct === null && "text-ink-3")}>{pct === null ? "–" : `${pct}%`}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
       <Leaderboard stats={topHabits(dailyStats, 5)} />
     </div>
   );
@@ -107,6 +140,16 @@ function AddHabit({ cadence }: { cadence: Cadence }) {
       add({ title: title.trim(), cadence, category, target_per_month: Math.max(1, Number(goal) || 1) });
       setTitle(""); setOpen(false);
     }}>
+      {cadence === "daily" && (
+        <div className="scrollbar-none -mx-1 flex basis-full gap-1.5 overflow-x-auto px-1 pb-1">
+          {STARTER_HABITS.map((s) => (
+            <button key={s.title} type="button" onClick={() => { setTitle(s.title); setCategory(s.category); }}
+              className={cn("h-8 shrink-0 rounded-full border px-3 text-[12px] font-medium", title === s.title ? "border-ink bg-ink text-on-ink" : "border-line bg-canvas")}>
+              {s.title}
+            </button>
+          ))}
+        </div>
+      )}
       <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={cadence === "daily" ? "e.g. Wake up by 6" : "e.g. Long run"}
         className="h-10 min-w-0 flex-[1_1_100%] rounded-[10px] border border-line bg-canvas px-3 text-[14px] outline-none focus:border-ink sm:flex-[1_1_200px]" aria-label="Habit" />
       <select value={category} onChange={(e) => setCategory(e.target.value as HabitCategory)} aria-label="Category"

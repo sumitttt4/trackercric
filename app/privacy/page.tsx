@@ -55,7 +55,15 @@ export default function PrivacyPage() {
       </Section>
 
       <Section title="Children">
-        <p>Cadence isn't for children under 13. If you're under 18, use Cadence only with a parent or guardian's consent. If you believe a child has given us data without consent, contact us and we'll delete it.</p>
+        <p>Cadence is made for young athletes, so we treat everyone under 18 as a child, as India&apos;s Digital Personal Data Protection Act does.</p>
+        <ul>
+          <li>Cadence isn&apos;t available to children under 13.</li>
+          <li>For athletes aged 13 to 17, the app asks for a parent or guardian&apos;s name, phone or email, and agreement before it saves anything. We record when they agreed.</li>
+          <li>We don&apos;t track children&apos;s behaviour across apps or websites, show them advertising, or sell or share their data for marketing.</li>
+          <li>The AI coach stays off for under-18s until a parent or guardian turns it on in Profile. When it&apos;s on, an athlete&apos;s messages and recent entries are sent to our AI provider only to answer them.</li>
+          <li>A parent or guardian can ask us to see, correct or delete their child&apos;s data at any time, or delete it themselves from Profile.</li>
+          <li>If you believe a child has used Cadence without a parent&apos;s agreement, contact us and we&apos;ll delete their data.</li>
+        </ul>
       </Section>
 
       <Section title="Security">

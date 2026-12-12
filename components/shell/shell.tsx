@@ -1,6 +1,8 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { Activity, CalendarClock, MessageCircle, PersonStanding, Sun } from "@/components/ui/icons";
+import { Activity, CalendarClock, ListTodo, MessageCircle, PersonStanding, Sun } from "@/components/ui/icons";
+import { ConsentGate } from "@/components/consent-gate";
+import { needsConsent, prefs } from "@/lib/prefs";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -15,7 +17,14 @@ import { SPRING, cn } from "@/lib/cn";
 import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 
-const NAV: Array<{ href: string; label: string; icon: typeof Sun; also?: string[] }> = [
+type NavItem = { href: string; label: string; icon: typeof Sun; also?: string[] };
+/** Simple mode: the three things an athlete does in their 10 minutes a day. */
+const SIMPLE_NAV: NavItem[] = [
+  { href: "/today", label: "Today", icon: Sun },
+  { href: "/habits", label: "Habits", icon: ListTodo },
+  { href: "/coach", label: "Coach", icon: MessageCircle },
+];
+const FULL_NAV: NavItem[] = [
   { href: "/today", label: "Today", icon: Sun },
   { href: "/plan", label: "Plan", icon: CalendarClock, also: ["/habits", "/goals"] },
   { href: "/training", label: "Training", icon: Activity },
@@ -40,6 +49,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const hydrated = useHydrated();
   const setCoach = useUI((s) => s.setCoach);
+  const profile = useStore((s) => s.profile);
+  const pf = prefs(profile);
+  const NAV = (pf.simple ? SIMPLE_NAV : FULL_NAV).filter((n) => n.href !== "/coach" || pf.coachAllowed);
   const isActive = (href: string) => (path.startsWith(href) || NAV.some((n) => n.href === href && n.also?.some((a) => path.startsWith(a))));
 
   return (
@@ -76,7 +88,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </main>
 
         {/* Coach launcher (desktop + mobile, hidden on the coach tab) */}
-        {!path.startsWith("/coach") && (
+        {!path.startsWith("/coach") && pf.coachAllowed && (
           <button
             onClick={() => setCoach(true)}
             aria-label="Ask Coach"
@@ -104,6 +116,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </nav>
 
+        {hydrated && needsConsent(profile) && <ConsentGate />}
         {hydrated && <Sheets />}
         {hydrated && <CoachDrawer />}
         <RingingOverlay />

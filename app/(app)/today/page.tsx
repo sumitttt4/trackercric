@@ -11,6 +11,8 @@ import { ZONE_TONE } from "@/components/ui/zone";
 import { fmtLong, today } from "@/lib/dates";
 import { ZONE_COPY } from "@/lib/science";
 import { useStore } from "@/lib/store";
+import { prefs } from "@/lib/prefs";
+import { SimpleToday } from "@/components/today/simple-today";
 import { useUI } from "@/lib/ui";
 
 function greeting() {
@@ -19,6 +21,11 @@ function greeting() {
 }
 
 export default function TodayPage() {
+  const simple = useStore((s) => prefs(s.profile).simple);
+  return simple ? <SimpleToday /> : <FullToday />;
+}
+
+function FullToday() {
   const profile = useStore((s) => s.profile);
   const r = useReadiness();
   const open = useUI((s) => s.open);
