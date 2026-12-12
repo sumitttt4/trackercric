@@ -18,7 +18,7 @@ import { useStore } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 
 type NavItem = { href: string; label: string; icon: typeof Sun; also?: string[] };
-/** Simple mode: the three things an athlete does in their 10 minutes a day. */
+/** Simple mode: the three things an athlete does in their few minutes a day. */
 const SIMPLE_NAV: NavItem[] = [
   { href: "/today", label: "Today", icon: Sun },
   { href: "/habits", label: "Habits", icon: ListTodo },

@@ -11,7 +11,7 @@ export function prefs(p: Profile) {
     simple: p.simple_mode ?? true,
     minor: isMinor(p),
     coachAllowed: isMinor(p) ? Boolean(p.coach_ai_allowed) : p.coach_ai_allowed !== false,
-    morning: p.reminder_morning === undefined ? "07:00" : p.reminder_morning,
+    morning: p.reminder_morning === undefined ? null : p.reminder_morning, // optional, off by default
     evening: p.reminder_evening === undefined ? "20:00" : p.reminder_evening,
   };
 }

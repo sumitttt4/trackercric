@@ -10,18 +10,18 @@ import type { Habit, HabitCategory, ISODate } from "@/lib/types";
 
 export const HABIT_CATEGORIES: HabitCategory[] = ["training", "school", "sleep", "nutrition", "hydration", "mobility", "recovery", "mindset"];
 
-/** Starter habits for school-age athletes: sport and school side by side, like the paper tracker. */
+/** Starter habits for people learning a sport: training and everyday life side by side, like the paper tracker. */
 export const STARTER_HABITS: Array<{ title: string; category: HabitCategory }> = [
-  { title: "Sleep 8+ hours", category: "sleep" },
+  { title: "Practise a skill for 15 minutes", category: "training" },
+  { title: "Sleep 8 hours", category: "sleep" },
   { title: "Drink 2 litres of water", category: "hydration" },
   { title: "Stretch for 10 minutes", category: "mobility" },
-  { title: "Eat fruit or veg at lunch", category: "nutrition" },
-  { title: "Finish homework", category: "school" },
-  { title: "Review class notes", category: "school" },
+  { title: "Eat fruit or veg with lunch", category: "nutrition" },
   { title: "No phone an hour before bed", category: "sleep" },
-  { title: "Pack kit bag the night before", category: "training" },
+  { title: "Warm up before training", category: "training" },
+  { title: "Read or study for 20 minutes", category: "school" },
 ];
-export const catLabel = (c: HabitCategory | null) => (c ? c[0].toUpperCase() + c.slice(1) : "Other");
+export const catLabel = (c: HabitCategory | null) => (c === "school" ? "Study" : c ? c[0].toUpperCase() + c.slice(1) : "Other");
 
 const WEEKS = [[1, 7], [8, 14], [15, 21], [22, 28], [29, 31]] as const;
 export const monthWeeks = (dates: ISODate[]) =>

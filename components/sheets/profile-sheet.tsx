@@ -34,10 +34,10 @@ export function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => 
         onChange={(e) => setF({ ...f, affirmation_text: e.target.value })} />
 
       <div className="mt-2 divide-y divide-line rounded-[16px] border border-line bg-card px-4">
-        <SettingRow label="Simple mode" hint="Just check-in, habits and training. About 10 minutes a day.">
+        <SettingRow label="Simple mode" hint="Just check-in, habits and training. Under 5 minutes a day.">
           <Switch checked={pf.simple} onChange={(v) => setF({ ...f, simple_mode: v })} label="Simple mode" />
         </SettingRow>
-        <SettingRow label="Morning reminder" hint="Check-in time">
+        <SettingRow label="Morning reminder" hint="Optional nudge to check in">
           <TimeOrOff value={pf.morning} onChange={(v) => setF({ ...f, reminder_morning: v })} label="Morning reminder" fallback="07:00" />
         </SettingRow>
         <SettingRow label="Evening reminder" hint="Tick off habits and training">

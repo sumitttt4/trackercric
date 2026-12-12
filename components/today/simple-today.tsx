@@ -8,7 +8,7 @@ import { HabitCheck } from "@/components/today/habit-stack";
 import { useReadiness } from "@/components/today/readiness-card";
 import { ZONE_TONE } from "@/components/ui/zone";
 import { SPRING, cn } from "@/lib/cn";
-import { fmtLong, today } from "@/lib/dates";
+import { fmtLong, toISO, today } from "@/lib/dates";
 import { useStore } from "@/lib/store";
 import type { Zone } from "@/lib/types";
 import { useUI } from "@/lib/ui";
@@ -34,7 +34,7 @@ function useRestDay(date: string) {
 }
 
 /**
- * Simple mode's Today: three steps, about 10 minutes in all, then "All done for today".
+ * Simple mode's Today: three steps, under 5 minutes in all, then "All done for today" and the streak.
  * 1. Morning check-in  2. Tick today's habits  3. Log training (or mark a rest day)
  */
 export function SimpleToday() {
@@ -59,7 +59,17 @@ export function SimpleToday() {
   const steps = 1 + daily.length + 1;
   const done = Number(checkedIn) + (daily.length - habitsLeft) + Number(trainingDone);
   const allDone = done === steps;
-  const minsLeft = Math.ceil((checkedIn ? 0 : 1) + habitsLeft / 6 + (trainingDone ? 0 : 1));
+  const minsLeft = Math.max(1, Math.ceil((checkedIn ? 0.5 : 0) + habitsLeft / 6 + (trainingDone ? 0 : 1)));
+  const checkins = useStore((s) => s.checkins);
+  // Streak: days in a row with a check-in and every daily habit ticked.
+  const streak = useMemo(() => {
+    const full = (d: string) => checkins.some((c) => c.date === d) && daily.length > 0 && daily.every((h) => logs.some((l) => l.habit_id === h.id && l.date === d && l.completed));
+    let n = 0;
+    let d = new Date(t + "T12:00:00");
+    if (!full(t)) d.setDate(d.getDate() - 1);
+    while (n < 366 && full(toISO(d))) { n++; d = new Date(d.getTime() - 86_400_000); }
+    return n;
+  }, [checkins, daily, logs, t]);
   const plain = PLAIN[r.zone];
   // Finishing the last step scrolls up to the celebration.
   const [wasDone, setWasDone] = useState(allDone);
@@ -92,13 +102,13 @@ export function SimpleToday() {
             <Mascot pose="cheer" size={76} />
             <div>
               <p className="display text-[26px] leading-tight">All done for today!</p>
-              <p className="mt-1 text-[14px] text-white/85">Everything ticked. Put the phone down and see you tomorrow.</p>
+              <p className="mt-1 text-[14px] text-white/85">{streak > 1 ? `${streak} days in a row. ` : streak === 1 ? "Day 1 of your streak. " : ""}Put the phone down and see you tomorrow.</p>
             </div>
           </motion.section>
         ) : (
           <motion.section key="progress" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="rounded-[20px] border border-line bg-card p-4">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="num text-[15px] font-semibold">{done} of {steps} done</span>
+              <span className="num text-[15px] font-semibold">{done} of {steps} done{streak > 0 ? <span className="ml-2 font-medium text-accent">{streak}-day streak</span> : null}</span>
               <span className="text-[13px] text-ink-2">about {minsLeft} min left</span>
             </div>
             <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-line">
@@ -109,7 +119,7 @@ export function SimpleToday() {
       </AnimatePresence>
 
       {/* 1. Check-in */}
-      <Step n={1} title="Morning check-in" time="1 min" done={checkedIn}>
+      <Step n={1} title="Morning check-in" time="4 taps" done={checkedIn}>
         {checkedIn ? (
           <button onClick={() => open("checkin")} className="mt-3 w-full rounded-[14px] p-3 text-left" style={{ background: `color-mix(in srgb, ${ZONE_TONE[r.zone].hex} 12%, transparent)` }}>
             <span className="block text-[17px] font-semibold" style={{ color: ZONE_TONE[r.zone].hex }}>{plain.title}</span>
@@ -117,7 +127,7 @@ export function SimpleToday() {
           </button>
         ) : (
           <>
-            <p className="mt-1 text-[14px] text-ink-2">Sleep, soreness and mood. Tells you how hard to train today.</p>
+            <p className="mt-1 text-[14px] text-ink-2">Sleep, energy, soreness, pain. Tells you how hard to train today.</p>
             <button onClick={() => open("checkin")} className="mt-3 h-12 w-full rounded-full bg-ink text-[15px] font-semibold text-on-ink">Start check-in</button>
           </>
         )}

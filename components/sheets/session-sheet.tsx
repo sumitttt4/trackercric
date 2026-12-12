@@ -6,8 +6,10 @@ import { Sheet } from "@/components/ui/sheet";
 import { today } from "@/lib/dates";
 import { acwr } from "@/lib/science";
 import { useStore } from "@/lib/store";
+import { prefs } from "@/lib/prefs";
 import { useUI } from "@/lib/ui";
 
+const SIMPLE_TYPES = ["Practice", "Match", "Gym", "Running", "Skills", "Other"];
 const TYPES = ["Nets: bowling", "Nets: batting", "Strength", "Turf sprints", "Fielding drills", "Match", "Recovery"];
 const RPE_WORDS = ["", "Rest", "Very easy", "Easy", "Moderate", "Somewhat hard", "Hard", "Hard", "Very hard", "Very hard", "Maximal"];
 const rpeTone = (v: number) => (v <= 3 ? "var(--color-go)" : v <= 6 ? "var(--color-ink)" : v <= 8 ? "var(--color-watch)" : "var(--color-stop)");
@@ -16,7 +18,8 @@ export function SessionSheet({ open, onClose }: { open: boolean; onClose: () => 
   const log = useStore((s) => s.logSession);
   const sessions = useStore((s) => s.sessions);
   const notify = useUI((s) => s.notify);
-  const [type, setType] = useState<string>("Nets: bowling");
+  const simple = useStore((s) => prefs(s.profile).simple);
+  const [type, setType] = useState<string>(simple ? "Practice" : "Nets: bowling");
   const [custom, setCustom] = useState("");
   const [minutes, setMinutes] = useState("60");
   const [rpe, setRpe] = useState(6);
@@ -26,6 +29,20 @@ export function SessionSheet({ open, onClose }: { open: boolean; onClose: () => 
   const load = dur * rpe;
   const now = acwr(sessions, today());
   const after = now.chronic > 0 ? (now.acute + load) / ((now.chronic * 4 + load) / 4) : null;
+
+  if (simple) return (
+    <Sheet open={open} onClose={onClose} title="Log training" description="What, how long, how hard.">
+      <Chips label="What did you do?" value={custom ? null : type} onChange={(t) => { setType(t); setCustom(""); }} options={SIMPLE_TYPES.map((t) => ({ value: t, label: t }))} />
+      <TextField label="Or name it" placeholder="e.g. Football, Swim" value={custom} onChange={(e) => setCustom(e.target.value)} />
+      <Chips label="How long?" value={minutes} onChange={setMinutes} options={["30", "45", "60", "90", "120"].map((m) => ({ value: m, label: `${m} min` }))} />
+      <Scale label={`How hard? ${rpe}/10, ${RPE_WORDS[rpe].toLowerCase()}`} value={rpe} onChange={setRpe} min={1} max={10} low="Very easy" high="Flat out" tone={rpeTone} />
+      <Button size="lg" className="mt-5 w-full" disabled={!dur} onClick={() => {
+        log({ session_type: custom.trim() || type, duration_minutes: dur, rpe, notes: null });
+        notify("Training saved");
+        onClose();
+      }}>Save training</Button>
+    </Sheet>
+  );
 
   return (
     <Sheet open={open} onClose={onClose} title="Log a session" description="Duration × effort gives your session load.">

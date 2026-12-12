@@ -31,14 +31,16 @@ To take payments, create a monthly subscription product in Dodo Payments priced 
 
 With Supabase, the plan is stored in the `billing` table: the trial starts when the account is created, only the webhook (with `SUPABASE_SERVICE_ROLE_KEY`) can change it, and `/api/chat` and `/api/brief` refuse non-Pro accounts on the server. Without Supabase there are no accounts, so the plan lives in the browser and the gate is client-side only. That's fine for a demo, but use Supabase for real billing.
 
-## Simple mode and under-18 athletes
+## Simple mode
 
-Cadence is built mostly for school-age athletes, so the app starts in **Simple mode**: about 10 minutes a day.
+Cadence is for people learning a sport, on their own phones. It starts in **Simple mode**: under 5 minutes a day, free.
 
-- **Today** is three steps (morning check-in, tick today's habits, log training or mark a rest day), then "All done for today".
-- **Two reminders a day**, morning and evening (times in Profile). Timeline alarms are off in Simple mode; the Android app schedules the two reminders on the phone.
-- **Readiness in plain words**: "Go hard", "Go easy" or "Rest today".
-- **Welcome screen**: name and year of birth. Under-13s can't continue. For 13 to 17, a parent or guardian gives their name, phone or email and agrees before anything is saved, and decides whether the AI coach is on (off by default). New athletes pick 3 to 6 starter habits (sport and school) instead of keeping the sample data.
+- **Today** is three steps, then "All done for today" with the streak:
+  1. Morning check-in in four taps (sleep, energy, soreness, pain), answered with one line: Go hard, Go easy or Rest. The Hooper and workload maths stays underneath.
+  2. Three to five habits picked once, sport and life mixed.
+  3. Training: what, how long, how hard from 1 to 10, or a rest day.
+- **One evening reminder** to tick off the day; a morning reminder is optional. Timeline alarms are off in Simple mode; the Android app schedules the reminders on the phone.
+- **Welcome screen**: name and year of birth. Under-13s can't continue; under-18s need a parent or guardian's agreement, who also decides whether the AI coach is on.
 - Turn Simple mode off in Profile for the full app: timeline, training load, body map and goals.
 
 Run `supabase/migrations/20261212000000_simple_mode_guardian.sql` to add these settings to `profiles`.

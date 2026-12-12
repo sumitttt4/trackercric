@@ -23,7 +23,7 @@ export function ConsentGate() {
   const startFresh = useStore((s) => s.startFresh);
   const [step, setStep] = useState<"age" | "parent" | "habits">(profile.birth_year ? "parent" : "age");
   const [pending, setPending] = useState<Partial<typeof profile>>({});
-  const [picked, setPicked] = useState<string[]>(STARTER_HABITS.slice(0, 4).map((h) => h.title));
+  const [picked, setPicked] = useState<string[]>(STARTER_HABITS.slice(0, 3).map((h) => h.title));
   const finish = async (fresh: boolean) => {
     if (fresh) await startFresh(STARTER_HABITS.filter((h) => picked.includes(h.title)));
     update({ ...pending, ...(fresh ? { affirmation_text: "" } : {}) }); // saving the age and consent closes this screen
@@ -42,7 +42,7 @@ export function ConsentGate() {
         {step === "age" ? (
           <>
             <h1 className="display mt-6 text-[34px] leading-tight">Welcome to Cadence.</h1>
-            <p className="mt-2 text-[16px] text-ink-2">About 10 minutes a day: check in, tick your habits, log training. First, a little about you.</p>
+            <p className="mt-2 text-[16px] text-ink-2">Under 5 minutes a day: check in, tick your habits, log training. First, a little about you.</p>
             <input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Your name" autoComplete="name" aria-label="Your name"
               className="mt-6 h-14 w-full rounded-[14px] border border-line bg-card px-4 text-[18px] outline-none focus:border-ink" />
             <select value={year ?? ""} onChange={(e) => setYear(Number(e.target.value) || null)} aria-label="Year of birth"
@@ -62,12 +62,12 @@ export function ConsentGate() {
         ) : step === "habits" ? (
           <>
             <h1 className="display mt-6 text-[30px] leading-tight">Pick your daily habits.</h1>
-            <p className="mt-2 text-[15px] text-ink-2">Choose 3 to 6. You tick them off each evening in about a minute, and you can change them any time.</p>
+            <p className="mt-2 text-[15px] text-ink-2">Choose 3 to 5, sport and life mixed. You tick them off each evening, and you can change them any time.</p>
             <div className="mt-5 flex flex-wrap gap-2">
               {STARTER_HABITS.map((h) => {
                 const on = picked.includes(h.title);
                 return (
-                  <button key={h.title} type="button" aria-pressed={on} disabled={!on && picked.length >= 6}
+                  <button key={h.title} type="button" aria-pressed={on} disabled={!on && picked.length >= 5}
                     onClick={() => setPicked(on ? picked.filter((x) => x !== h.title) : [...picked, h.title])}
                     className={cn("h-11 rounded-full border px-4 text-[14px] font-medium transition-colors disabled:opacity-40", on ? "border-ink bg-ink text-on-ink" : "border-line bg-card")}>
                     {h.title}

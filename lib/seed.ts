@@ -79,7 +79,7 @@ export function buildSeed(userId: string, end: ISODate, days = 45): Dataset {
     guardian_contact: null,
     guardian_consent_at: null,
     coach_ai_allowed: null,
-    reminder_morning: "07:00",
+    reminder_morning: null,
     reminder_evening: "20:00",
     wake_time: "06:00",
     sleep_target_hours: 8,
