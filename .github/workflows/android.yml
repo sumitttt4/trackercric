@@ -8,6 +8,11 @@ on:
 permissions:
   contents: write
 
+# A newer push replaces an older build instead of both downloading at once.
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -23,9 +28,12 @@ jobs:
         with: { node-version: 24, cache: npm }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
+      # Caches Gradle's downloads between runs, so Maven Central isn't asked for everything each time.
+      - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
       - name: Build APK
-        run: scripts/build-android.sh
+        # Maven Central sometimes answers 429 (too many requests); wait and try again once.
+        run: scripts/build-android.sh || { echo "Retrying in 60 s"; sleep 60; scripts/build-android.sh; }
       - name: Name it
         run: cp android/app/build/outputs/apk/debug/app-debug.apk cadence.apk
       - uses: actions/upload-artifact@v4
