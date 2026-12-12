@@ -9,7 +9,6 @@ import { useStore } from "@/lib/store";
 import { STARTER_HABITS } from "@/components/habits/tracker";
 
 const YEAR = new Date().getFullYear();
-const YEARS = Array.from({ length: 50 }, (_, i) => YEAR - 8 - i); // 8 to 57 years old
 
 /**
  * First screen of the app: the athlete's age, and for under-18s a parent or guardian's agreement
@@ -20,6 +19,7 @@ export function ConsentGate() {
   const update = useStore((s) => s.updateProfile);
   const [fullName, setFullName] = useState("");
   const [year, setYear] = useState<number | null>(profile.birth_year ?? null);
+  const [yearText, setYearText] = useState(profile.birth_year ? String(profile.birth_year) : "");
   const startFresh = useStore((s) => s.startFresh);
   const [step, setStep] = useState<"age" | "parent" | "habits">(profile.birth_year ? "parent" : "age");
   const [pending, setPending] = useState<Partial<typeof profile>>({});
@@ -43,13 +43,28 @@ export function ConsentGate() {
           <>
             <h1 className="display mt-6 text-[34px] leading-tight">Welcome to Cadence.</h1>
             <p className="mt-2 text-[16px] text-ink-2">Under 5 minutes a day: check in, tick your habits, log training. First, a little about you.</p>
-            <input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Your name" autoComplete="name" aria-label="Your name"
-              className="mt-6 h-14 w-full rounded-[14px] border border-line bg-card px-4 text-[18px] outline-none focus:border-ink" />
-            <select value={year ?? ""} onChange={(e) => setYear(Number(e.target.value) || null)} aria-label="Year of birth"
-              className="num mt-3 h-14 w-full rounded-[14px] border border-line bg-card px-4 text-[18px] outline-none focus:border-ink">
-              <option value="">Year of birth</option>
-              {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
-            </select>
+            <label className="mt-6 block">
+              <span className="text-[14px] font-medium">Your name</span>
+              <input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="e.g. Amit Sharma" autoComplete="name"
+                className="mt-1.5 h-14 w-full rounded-[14px] border border-line bg-card px-4 text-[18px] outline-none placeholder:text-ink-3 focus:border-ink" />
+            </label>
+            <label className="mt-4 block">
+              <span className="flex items-baseline justify-between text-[14px] font-medium">
+                Year you were born
+                {age !== null && age >= 13 && <span className="num text-[13px] font-normal text-ink-2">{age} years old</span>}
+              </span>
+              <input value={yearText} onChange={(e) => {
+                  const v = e.target.value.replace(/\D/g, "").slice(0, 4);
+                  setYearText(v);
+                  const n = Number(v);
+                  setYear(v.length === 4 && n >= YEAR - 100 && n <= YEAR - 5 ? n : null);
+                }}
+                placeholder="e.g. 2002" inputMode="numeric" autoComplete="bday-year" maxLength={4}
+                className="num mt-1.5 h-14 w-full rounded-[14px] border border-line bg-card px-4 text-[18px] tracking-wide outline-none placeholder:text-ink-3 focus:border-ink" />
+            </label>
+            {yearText.length === 4 && year === null && (
+              <p className="mt-2 text-[13px] text-stop">Check the year, for example 2002.</p>
+            )}
             {age !== null && age < 13 && (
               <p className="mt-3 rounded-[12px] bg-stop-soft p-3 text-[14px] text-stop">Cadence is for athletes aged 13 and over. Ask your parent or coach about other ways to track training.</p>
             )}
