@@ -3,7 +3,8 @@ import { motion } from "framer-motion";
 import { Fragment, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SPRING, cn } from "@/lib/cn";
-import { fmtWeekday, fromISO, today } from "@/lib/dates";
+import { addDays, fmt, fmtWeekday, fromISO, today } from "@/lib/dates";
+import { ChevronLeft, ChevronRight } from "@/components/ui/icons";
 import { habitStats } from "@/lib/science";
 import { useStore } from "@/lib/store";
 import type { Habit, HabitCategory, ISODate } from "@/lib/types";
@@ -182,5 +183,86 @@ function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => void }) {
           className="ml-auto px-2 text-[13px] text-ink-2 hover:text-stop sm:ml-2">Remove</button>
       </div>
     </form>
+  );
+}
+
+/** Weekly goal from the monthly one: a goal of 25 a month is 6 a week. */
+export const weekGoal = (h: Habit) => Math.max(1, Math.min(7, Math.round(((h.target_per_month || 30) * 7) / 30)));
+
+/**
+ * Simple mode's habit view: one week, Monday to Sunday, with each habit's % of its weekly goal.
+ * Beating the goal counts, so it can pass 100%.
+ */
+export function WeekTracker({ habits }: { habits: Habit[] }) {
+  const logs = useStore((s) => s.habitLogs);
+  const toggle = useStore((s) => s.toggleHabit);
+  const t = today();
+  const [offset, setOffset] = useState(0);
+  const [editing, setEditing] = useState<string | null>(null);
+  const monday = addDays(t, -((fromISO(t).getDay() + 6) % 7) + offset * 7);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  const done = useMemo(() => new Set(logs.filter((l) => l.completed).map((l) => `${l.habit_id}|${l.date}`)), [logs]);
+  const rows = habits.map((h) => {
+    const n = days.filter((d) => done.has(`${h.id}|${d}`)).length;
+    const goal = weekGoal(h);
+    return { h, n, goal, p: pct(n, goal) };
+  });
+  const total = rows.reduce((a, r) => a + Math.min(r.n, r.goal), 0);
+  const goals = rows.reduce((a, r) => a + r.goal, 0);
+
+  if (!habits.length) return <p className="rounded-[20px] border border-dashed border-line p-6 text-center text-[14px] text-ink-2">No habits yet. Add 3 to 5 to start.</p>;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="-ml-2 flex items-center">
+          <button onClick={() => setOffset(offset - 1)} className="grid size-9 place-items-center rounded-full hover:bg-ink/5" aria-label="Previous week"><ChevronLeft className="size-4" /></button>
+          <span className="min-w-[128px] text-center text-[14px] font-medium">
+            {offset === 0 ? "This week" : offset === -1 ? "Last week" : `${fmt(days[0], { day: "numeric", month: "short" })} – ${fmt(days[6], { day: "numeric", month: "short" })}`}
+          </span>
+          <button onClick={() => setOffset(offset + 1)} disabled={offset >= 0} className="grid size-9 place-items-center rounded-full hover:bg-ink/5 disabled:opacity-30" aria-label="Next week"><ChevronRight className="size-4" /></button>
+        </div>
+        <span className="num text-[15px] font-semibold">{pct(total, goals)}%</span>
+      </div>
+
+      <div className="rounded-[20px] border border-line bg-card">
+        <div className="grid grid-cols-[minmax(0,1fr)_repeat(7,32px)] items-center gap-y-0 px-3 pt-3 sm:grid-cols-[minmax(0,1fr)_repeat(7,40px)] sm:px-4">
+          <span className="text-[12px] text-ink-2">Habit</span>
+          {days.map((d) => (
+            <span key={d} className="text-center">
+              <span className="block text-[10px] text-ink-3">{fmtWeekday(d).slice(0, 1)}</span>
+              <span className={cn("num block text-[12px]", d === t ? "font-semibold text-accent" : "text-ink-2")}>{fromISO(d).getDate()}</span>
+            </span>
+          ))}
+        </div>
+        <ul className="mt-2">
+          {rows.map(({ h, n, goal, p }) => (
+            <li key={h.id} className="border-t border-line">
+              <div className="grid grid-cols-[minmax(0,1fr)_repeat(7,32px)] items-center px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_repeat(7,40px)] sm:px-4">
+                <button onClick={() => setEditing(editing === h.id ? null : h.id)} className="min-w-0 pr-2 text-left" aria-expanded={editing === h.id}>
+                  <span className="line-clamp-2 text-[13px] leading-snug">{h.title}</span>
+                  <span className={cn("num mt-0.5 block text-[11px]", p >= 100 ? "font-semibold text-accent" : "text-ink-2")}>{n} / {goal} · {p}%</span>
+                </button>
+                {days.map((d) => {
+                  const on = done.has(`${h.id}|${d}`);
+                  const future = d > t;
+                  return (
+                    <motion.button key={d} disabled={future} onClick={() => toggle(h.id, d)} whileTap={{ scale: 0.8 }} transition={SPRING}
+                      aria-label={`${h.title}, ${d}: ${on ? "done" : "not done"}`} aria-pressed={on}
+                      className={cn("mx-auto grid size-[28px] place-items-center rounded-[8px] sm:size-8",
+                        on ? "bg-accent text-white" : future ? "border border-dashed border-line" : "border border-line bg-canvas", d === t && !on && "border-ink")}>
+                      {on && <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                    </motion.button>
+                  );
+                })}
+              </div>
+              {editing === h.id && <div className="border-t border-line bg-card-warm"><HabitEditor habit={h} onDone={() => setEditing(null)} /></div>}
+            </li>
+          ))}
+        </ul>
+      </div>
+      {rows.some((r) => r.p >= 100) && <p className="text-[14px] font-medium text-accent">Weekly goal reached on {rows.filter((r) => r.p >= 100).length} habit{rows.filter((r) => r.p >= 100).length === 1 ? "" : "s"}. Keep going!</p>}
+      <p className="text-[12px] text-ink-3">Tap a habit to change its name or goal. Weekly goal comes from the monthly one.</p>
+    </div>
   );
 }

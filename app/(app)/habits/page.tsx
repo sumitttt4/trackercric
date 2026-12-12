@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Plus } from "@/components/ui/icons";
 import { useMemo, useState } from "react";
 import { Leaderboard } from "@/components/habits/leaderboard";
 import { PeriodMatrix } from "@/components/habits/matrix";
-import { HABIT_CATEGORIES, HabitTracker, STARTER_HABITS, catLabel, monthWeeks } from "@/components/habits/tracker";
+import { HABIT_CATEGORIES, HabitTracker, STARTER_HABITS, WeekTracker, catLabel, monthWeeks } from "@/components/habits/tracker";
 import { cn } from "@/lib/cn";
 import { prefs } from "@/lib/prefs";
 import { Button } from "@/components/ui/button";
@@ -58,10 +58,33 @@ export default function HabitsPage() {
     });
   }, [month, data.habits, data.habitLogs, t]);
 
+  if (simple) return (
+    <div className="mx-auto max-w-[560px] space-y-6">
+      <header>
+        <h1 className="display text-[36px] leading-none sm:text-[52px]">Habits</h1>
+        {affirmation && <p className="mt-3 text-[15px] italic text-ink-2">I am… {affirmation.replace(/^I am\s*/i, "")}</p>}
+      </header>
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-[17px] font-semibold">Your week</h2>
+          {daily.length < 5 && <AddHabit cadence="daily" />}
+        </div>
+        <WeekTracker habits={daily} />
+      </section>
+      {weekly.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-[17px] font-semibold">Weekly habits</h2>
+          <PeriodMatrix habits={weekly} periods={weekPeriods} />
+        </section>
+      )}
+      <Leaderboard stats={topHabits(dailyStats, 5)} />
+    </div>
+  );
+
   return (
     <div className="space-y-6">
       <header>
-        {!simple && <div className="mb-4"><PlanTabs /></div>}
+        <div className="mb-4"><PlanTabs /></div>
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
             <h1 className="display text-[36px] leading-none sm:text-[52px]">Habits</h1>
