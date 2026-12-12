@@ -99,7 +99,7 @@ export function SimpleToday() {
         {allDone ? (
           <motion.section key="done" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={SPRING}
             className="flex items-center gap-4 rounded-[24px] bg-accent p-5 text-white">
-            <Mascot pose="cheer" size={76} />
+            <span className="grid size-[84px] shrink-0 place-items-center rounded-full bg-white"><Mascot pose="cheer" size={64} /></span>
             <div>
               <p className="display text-[26px] leading-tight">All done for today!</p>
               <p className="mt-1 text-[14px] text-white/85">{streak > 1 ? `${streak} days in a row. ` : streak === 1 ? "Day 1 of your streak. " : ""}Put the phone down and see you tomorrow.</p>

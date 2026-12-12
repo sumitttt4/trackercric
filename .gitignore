@@ -12,3 +12,4 @@ next-env.d.ts
 /out-android
 /.android-stash
 /out
+/.share
