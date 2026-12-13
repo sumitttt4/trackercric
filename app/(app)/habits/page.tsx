@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Plus } from "@/components/ui/icons";
 import { useMemo, useState } from "react";
 import { Leaderboard } from "@/components/habits/leaderboard";
 import { PeriodMatrix } from "@/components/habits/matrix";
-import { HABIT_CATEGORIES, HabitTracker, STARTER_HABITS, WeekTracker, catLabel, monthWeeks } from "@/components/habits/tracker";
+import { HabitTracker, STARTER_HABITS, WeekTracker, monthWeeks } from "@/components/habits/tracker";
 import { cn } from "@/lib/cn";
 import { prefs } from "@/lib/prefs";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { fmt, fromISO, monthDates, toISO, today } from "@/lib/dates";
 import { PlanTabs } from "@/components/plan/plan-tabs";
 import { habitStats, topHabits } from "@/lib/science";
 import { useDataset, useStore } from "@/lib/store";
-import type { Cadence, HabitCategory, ISODate } from "@/lib/types";
+import type { Cadence, ISODate } from "@/lib/types";
 
 const shiftMonth = (iso: ISODate, n: number) => { const d = fromISO(iso); return toISO(new Date(d.getFullYear(), d.getMonth() + n, 1)); };
 
@@ -151,43 +151,34 @@ export default function HabitsPage() {
 
 function AddHabit({ cadence }: { cadence: Cadence }) {
   const add = useStore((s) => s.addHabit);
+  const habits = useStore((s) => s.habits);
+  const existing = habits.filter((h) => !h.archived).map((h) => h.title);
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState<HabitCategory>("recovery");
-  const [goal, setGoal] = useState(cadence === "daily" ? "25" : "4");
+  const save = (t: string) => {
+    const v = t.trim();
+    if (!v) return;
+    add({ title: v, cadence, category: STARTER_HABITS.find((h) => h.title === v)?.category ?? null, target_per_month: cadence === "daily" ? 25 : 4 });
+    setTitle(""); setOpen(false);
+  };
   if (!open) return <Button variant="outline" size="sm" onClick={() => setOpen(true)}><Plus className="size-4" />Add</Button>;
+  const ideas = cadence === "daily" ? STARTER_HABITS.filter((h) => !existing.includes(h.title)) : [];
   return (
-    <form className="flex basis-full flex-wrap items-end gap-2 rounded-[16px] border border-line bg-card p-3" onSubmit={(e) => {
-      e.preventDefault();
-      if (!title.trim()) return;
-      add({ title: title.trim(), cadence, category, target_per_month: Math.max(1, Number(goal) || 1) });
-      setTitle(""); setOpen(false);
-    }}>
-      {cadence === "daily" && (
-        <div className="scrollbar-none -mx-1 flex basis-full gap-1.5 overflow-x-auto px-1 pb-1">
-          {STARTER_HABITS.map((s) => (
-            <button key={s.title} type="button" onClick={() => { setTitle(s.title); setCategory(s.category); }}
-              className={cn("h-8 shrink-0 rounded-full border px-3 text-[12px] font-medium", title === s.title ? "border-ink bg-ink text-on-ink" : "border-line bg-canvas")}>
-              {s.title}
-            </button>
+    <form className="basis-full rounded-[16px] border border-line bg-card p-3" onSubmit={(e) => { e.preventDefault(); save(title); }}>
+      <div className="flex gap-2">
+        <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={cadence === "daily" ? "e.g. 100 skipping jumps" : "e.g. Long run"}
+          className="h-11 min-w-0 flex-1 rounded-[12px] border border-line bg-canvas px-3 text-[15px] outline-none placeholder:text-ink-3 focus:border-ink" aria-label="New habit" />
+        <Button type="submit" disabled={!title.trim()}>Add</Button>
+      </div>
+      {ideas.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
+          {ideas.map((s) => (
+            <button key={s.title} type="button" onClick={() => save(s.title)}
+              className="h-8 rounded-full border border-dashed border-line-strong px-3 text-[12px] font-medium hover:border-ink">+ {s.title}</button>
           ))}
         </div>
       )}
-      <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={cadence === "daily" ? "e.g. Wake up by 6" : "e.g. Long run"}
-        className="h-10 min-w-0 flex-[1_1_100%] rounded-[10px] border border-line bg-canvas px-3 text-[14px] outline-none focus:border-ink sm:flex-[1_1_200px]" aria-label="Habit" />
-      <select value={category} onChange={(e) => setCategory(e.target.value as HabitCategory)} aria-label="Category"
-        className="h-10 flex-1 rounded-[10px] border border-line bg-canvas px-2 text-[14px] outline-none focus:border-ink sm:flex-none">
-        {HABIT_CATEGORIES.map((c) => <option key={c} value={c}>{catLabel(c)}</option>)}
-      </select>
-      <label className="flex h-10 items-center gap-2 rounded-[10px] border border-line bg-canvas px-3 text-[13px] text-ink-2">
-        Goal
-        <input type="number" inputMode="numeric" min={1} max={cadence === "daily" ? 31 : 5} value={goal} onChange={(e) => setGoal(e.target.value)}
-          className="num w-10 bg-transparent text-[14px] text-ink outline-none" aria-label="Month goal" />
-      </label>
-      <div className="flex gap-2">
-        <Button size="sm" type="submit">Add habit</Button>
-        <Button size="sm" variant="ghost" type="button" onClick={() => setOpen(false)}>Cancel</Button>
-      </div>
+      <button type="button" onClick={() => setOpen(false)} className="mt-2 text-[13px] text-ink-2">Cancel</button>
     </form>
   );
 }

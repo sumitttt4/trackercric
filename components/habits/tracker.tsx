@@ -11,16 +11,11 @@ import type { Habit, HabitCategory, ISODate } from "@/lib/types";
 
 export const HABIT_CATEGORIES: HabitCategory[] = ["training", "school", "sleep", "nutrition", "hydration", "mobility", "recovery", "mindset"];
 
-/** Starter habits for people learning a sport: training and everyday life side by side, like the paper tracker. */
+/** Three suggestions to get going; athletes write their own habits. */
 export const STARTER_HABITS: Array<{ title: string; category: HabitCategory }> = [
   { title: "Practise a skill for 15 minutes", category: "training" },
   { title: "Sleep 8 hours", category: "sleep" },
   { title: "Drink 2 litres of water", category: "hydration" },
-  { title: "Stretch for 10 minutes", category: "mobility" },
-  { title: "Eat fruit or veg with lunch", category: "nutrition" },
-  { title: "No phone an hour before bed", category: "sleep" },
-  { title: "Warm up before training", category: "training" },
-  { title: "Read or study for 20 minutes", category: "school" },
 ];
 export const catLabel = (c: HabitCategory | null) => (c === "school" ? "Study" : c ? c[0].toUpperCase() + c.slice(1) : "Other");
 
@@ -262,7 +257,7 @@ export function WeekTracker({ habits }: { habits: Habit[] }) {
         </ul>
       </div>
       {rows.some((r) => r.p >= 100) && <p className="text-[14px] font-medium text-accent">Weekly goal reached on {rows.filter((r) => r.p >= 100).length} habit{rows.filter((r) => r.p >= 100).length === 1 ? "" : "s"}. Keep going!</p>}
-      <p className="text-[12px] text-ink-3">Tap a habit to change its name or goal. Weekly goal comes from the monthly one.</p>
+      <p className="text-[12px] text-ink-3">Tap a habit to rename or remove it.</p>
     </div>
   );
 }

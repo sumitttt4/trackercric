@@ -23,9 +23,11 @@ export function ConsentGate() {
   const startFresh = useStore((s) => s.startFresh);
   const [step, setStep] = useState<"age" | "parent" | "habits">(profile.birth_year ? "parent" : "age");
   const [pending, setPending] = useState<Partial<typeof profile>>({});
-  const [picked, setPicked] = useState<string[]>(STARTER_HABITS.slice(0, 3).map((h) => h.title));
+  const [picked, setPicked] = useState<string[]>([]);
+  const [draft, setDraft] = useState("");
+  const addPicked = (t: string) => { const v = t.trim(); if (v && picked.length < 5 && !picked.includes(v)) setPicked([...picked, v]); setDraft(""); };
   const finish = async (fresh: boolean) => {
-    if (fresh) await startFresh(STARTER_HABITS.filter((h) => picked.includes(h.title)));
+    if (fresh) await startFresh(picked.map((title) => ({ title, category: STARTER_HABITS.find((h) => h.title === title)?.category ?? null })));
     update({ ...pending, ...(fresh ? { affirmation_text: "" } : {}) }); // saving the age and consent closes this screen
   };
   const [name, setName] = useState(profile.guardian_name ?? "");
@@ -76,22 +78,43 @@ export function ConsentGate() {
           </>
         ) : step === "habits" ? (
           <>
-            <h1 className="display mt-6 text-[30px] leading-tight">Pick your daily habits.</h1>
-            <p className="mt-2 text-[15px] text-ink-2">Choose 3 to 5, sport and life mixed. You tick them off each evening, and you can change them any time.</p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {STARTER_HABITS.map((h) => {
-                const on = picked.includes(h.title);
-                return (
-                  <button key={h.title} type="button" aria-pressed={on} disabled={!on && picked.length >= 5}
-                    onClick={() => setPicked(on ? picked.filter((x) => x !== h.title) : [...picked, h.title])}
-                    className={cn("h-11 rounded-full border px-4 text-[14px] font-medium transition-colors disabled:opacity-40", on ? "border-ink bg-ink text-on-ink" : "border-line bg-card")}>
-                    {h.title}
-                  </button>
-                );
-              })}
-            </div>
-            <Button size="lg" className="mt-auto w-full" disabled={picked.length < 3} onClick={() => void finish(true)}>
-              Start with {picked.length} habits
+            <h1 className="display mt-6 text-[30px] leading-tight">What will you do every day?</h1>
+            <p className="mt-2 text-[15px] text-ink-2">Write up to 5 habits in your own words. You can change them any time.</p>
+
+            {picked.length > 0 && (
+              <ul className="mt-5 divide-y divide-line rounded-[16px] border border-line bg-card">
+                {picked.map((t) => (
+                  <li key={t} className="flex items-center gap-3 py-3 pl-4 pr-2">
+                    <span className="min-w-0 flex-1 text-[15px]">{t}</span>
+                    <button type="button" onClick={() => setPicked(picked.filter((x) => x !== t))} aria-label={`Remove ${t}`}
+                      className="grid size-8 place-items-center rounded-full text-[18px] text-ink-2 hover:bg-ink/5">×</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {picked.length < 5 && (
+              <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); addPicked(draft); }}>
+                <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={picked.length ? "Another habit" : "e.g. 100 skipping jumps"} aria-label="New habit"
+                  className="h-12 min-w-0 flex-1 rounded-[14px] border border-line bg-card px-4 text-[16px] outline-none placeholder:text-ink-3 focus:border-ink" />
+                <Button type="submit" size="lg" variant="outline" disabled={!draft.trim()}>Add</Button>
+              </form>
+            )}
+
+            {STARTER_HABITS.some((h) => !picked.includes(h.title)) && picked.length < 5 && (
+              <div className="mt-4">
+                <p className="text-[13px] text-ink-2">Or tap a suggestion</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {STARTER_HABITS.filter((h) => !picked.includes(h.title)).map((h) => (
+                    <button key={h.title} type="button" onClick={() => addPicked(h.title)}
+                      className="h-10 rounded-full border border-dashed border-line-strong px-4 text-[14px] font-medium hover:border-ink">+ {h.title}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <Button size="lg" className="mt-auto w-full" disabled={picked.length < 1} onClick={() => void finish(true)}>
+              {picked.length ? `Start with ${picked.length} habit${picked.length === 1 ? "" : "s"}` : "Add at least one habit"}
             </Button>
             <button onClick={() => void finish(false)} className="mx-auto mt-3 py-2 text-[13px] text-ink-2">Keep the sample data to look around first</button>
           </>
