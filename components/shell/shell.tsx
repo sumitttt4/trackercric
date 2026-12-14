@@ -88,7 +88,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </main>
 
         {/* Coach launcher (desktop + mobile, hidden on the coach tab) */}
-        {!path.startsWith("/coach") && pf.coachAllowed && (
+        {!path.startsWith("/coach") && pf.coachAllowed && !pf.simple && (
           <button
             onClick={() => setCoach(true)}
             aria-label="Ask Coach"
