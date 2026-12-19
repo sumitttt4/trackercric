@@ -7,6 +7,7 @@ import { ThemeButton } from "@/components/theme-toggle";
 import { HabitCheck } from "@/components/today/habit-stack";
 import { useReadiness } from "@/components/today/readiness-card";
 import { ZONE_TONE } from "@/components/ui/zone";
+import { Face, FacePicker, faceFor, feelZone } from "@/components/today/face-checkin";
 import { SPRING, cn } from "@/lib/cn";
 import { fmtLong, toISO, today } from "@/lib/dates";
 import { useStore } from "@/lib/store";
@@ -39,7 +40,11 @@ function useRestDay(date: string) {
  */
 export function SimpleToday() {
   const profile = useStore((s) => s.profile);
-  const checkedIn = useStore((s) => s.checkins.some((c) => c.date === today()));
+  const todayCheckin = useStore((s) => s.checkins.find((c) => c.date === today()));
+  const checkedIn = !!todayCheckin;
+  const saveCheckin = useStore((s) => s.saveCheckin);
+  const notify = useUI((s) => s.notify);
+  const [changing, setChanging] = useState(false);
   const habits = useStore((s) => s.habits);
   const logs = useStore((s) => s.habitLogs);
   const sessions = useStore((s) => s.sessions);
@@ -70,7 +75,11 @@ export function SimpleToday() {
     while (n < 366 && full(toISO(d))) { n++; d = new Date(d.getTime() - 86_400_000); }
     return n;
   }, [checkins, daily, logs, t]);
-  const plain = PLAIN[r.zone];
+  // The verdict is the more careful of how they say they feel and what the numbers show.
+  const RANK = { green: 0, amber: 1, red: 2 } as const;
+  const said = todayCheckin ? feelZone(todayCheckin.hooper_total) : "green";
+  const zone = RANK[said] > RANK[r.zone] ? said : r.zone;
+  const plain = PLAIN[zone];
   // Finishing the last step scrolls up to the celebration.
   const [wasDone, setWasDone] = useState(allDone);
   useEffect(() => {
@@ -119,17 +128,25 @@ export function SimpleToday() {
       </AnimatePresence>
 
       {/* 1. Check-in */}
-      <Step n={1} title="Morning check-in" time="4 taps" done={checkedIn}>
-        {checkedIn ? (
-          <button onClick={() => open("checkin")} className="mt-3 w-full rounded-[14px] p-3 text-left" style={{ background: `color-mix(in srgb, ${ZONE_TONE[r.zone].hex} 12%, transparent)` }}>
-            <span className="block text-[17px] font-semibold" style={{ color: ZONE_TONE[r.zone].hex }}>{plain.title}</span>
-            <span className="mt-0.5 block text-[14px] text-ink-2">{plain.line}</span>
+      <Step n={1} title="How do you feel?" time="1 tap" done={checkedIn && !changing}>
+        {checkedIn && !changing ? (
+          <button onClick={() => setChanging(true)} aria-label="Change how you feel"
+            className="mt-3 flex w-full items-center gap-3 rounded-[14px] p-3 text-left" style={{ background: `color-mix(in srgb, ${ZONE_TONE[zone].hex} 12%, transparent)` }}>
+            <Face face={faceFor(todayCheckin!.hooper_total)} size={44} />
+            <span className="min-w-0">
+              <span className="block text-[17px] font-semibold" style={{ color: ZONE_TONE[zone].hex }}>{plain.title}</span>
+              <span className="mt-0.5 block text-[14px] text-ink-2">{plain.line}</span>
+            </span>
           </button>
         ) : (
-          <>
-            <p className="mt-1 text-[14px] text-ink-2">Sleep, energy, soreness, pain. Tells you how hard to train today.</p>
-            <button onClick={() => open("checkin")} className="mt-3 h-12 w-full rounded-full bg-ink text-[15px] font-semibold text-on-ink">Start check-in</button>
-          </>
+          <div className="mt-3">
+            <FacePicker value={todayCheckin ? faceFor(todayCheckin.hooper_total) : null} onPick={(f) => {
+              saveCheckin({ ...f.scores, sleep_hours: todayCheckin?.sleep_hours ?? null });
+              notify(checkedIn ? "Updated" : "Saved");
+              setChanging(false);
+            }} />
+            <button onClick={() => { setChanging(false); open("checkin"); }} className="mt-2.5 text-[13px] text-ink-2 underline underline-offset-2">More detail: sleep, energy, soreness</button>
+          </div>
         )}
       </Step>
 
