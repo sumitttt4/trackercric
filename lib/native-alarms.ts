@@ -47,8 +47,8 @@ export async function syncNativeAlarms(blocks: DayBlock[], reminders: DailyRemin
   if (reminders) {
     for (const [i, at, title, body] of [
       [1, reminders.morning, "Morning check-in", "30 seconds: how did you sleep, how do you feel?"],
-      [2, reminders.evening, "Tick off today", "Habits and training, about 2 minutes."],
     ] as const) {
+      // The evening reminder is scheduled by the app itself (see native-widget.ts), with buttons.
       if (!at) continue;
       const [hour, minute] = at.split(":").map(Number);
       notifications.push({ id: i, title, body, schedule: { on: { hour, minute }, allowWhileIdle: true } as never, extra: { blockId: "" } });

@@ -12,6 +12,7 @@ import { CATEGORY, SNOOZE_MIN, dueBlocks } from "@/lib/schedule";
 import { useStore } from "@/lib/store";
 import { fmtTime, toMinutes } from "@/lib/time";
 import { isNativeApp, syncNativeAlarms } from "@/lib/native-alarms";
+import { syncWidget, takeWidgetTicks } from "@/lib/native-widget";
 import { prefs } from "@/lib/prefs";
 import { useUI } from "@/lib/ui";
 
@@ -109,6 +110,22 @@ export function useReminderEngine() {
   useEffect(() => {
     void syncNativeAlarms(blocks, pf.simple ? { morning: pf.morning, evening: pf.evening } : null);
   }, [blocks, pf.simple, pf.morning, pf.evening]);
+
+  // Android app: home screen widget and the evening reminder with its buttons.
+  const habits = useStore((s) => s.habits);
+  const habitLogs = useStore((s) => s.habitLogs);
+  const evening = pf.simple ? pf.evening : null;
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    const take = () => takeWidgetTicks((id, date, done) => useStore.getState().toggleHabit(id, date, done));
+    void take();
+    const onVis = () => { if (document.visibilityState === "visible") void take(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+  useEffect(() => {
+    void syncWidget(habits, habitLogs, toISO(new Date()), evening);
+  }, [habits, habitLogs, evening]);
 
   const ringing = useUI((s) => s.ringing);
   useEffect(() => {

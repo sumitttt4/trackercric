@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_label">Today\'s habits</string>
+    <string name="widget_description">Tick your habits from the home screen</string>
+    <string name="widget_title">Today</string>
+    <string name="widget_count">%1$d of %2$d</string>
+    <string name="widget_all_done">All done</string>
+    <string name="widget_empty">Open Cadence and add your habits</string>
+    <string name="widget_more">+%1$d more in Cadence</string>
+    <string name="widget_tick">Tick %1$s</string>
+    <string name="widget_untick">Untick %1$s</string>
+    <string name="evening_channel">Evening reminder</string>
+    <plurals name="evening_title">
+        <item quantity="one">%d habit left today</item>
+        <item quantity="other">%d habits left today</item>
+    </plurals>
+    <string name="evening_done">All done</string>
+    <string name="evening_skip">Skipped</string>
+    <string name="evening_confirm">All ticked. See you tomorrow.</string>
+</resources>
